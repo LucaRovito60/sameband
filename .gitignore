@@ -1,5 +1,6 @@
-# Private notes and Claude Project instructions (Italian) - NEVER commit
+# Private notes and Claude Project instructions - NEVER commit
 _claude/
+CLAUDE.md
 
 # Dependencies
 node_modules/
