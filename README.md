@@ -10,7 +10,7 @@
 
 ## What you can do
 
-- Follow six short scenes, from one user alone to a neural network against the optimal detector.
+- Follow eight short scenes, from one user alone to a neural network against the optimal detector, a jammer and users out of step.
 - Put up to 16 users on the same band and watch their chips add up.
 - Make one user 20 dB stronger and see the weak one drown: the **near-far problem**.
 - Train a small neural network in the page, in about ten seconds, and compare it with the classical detectors.
@@ -54,7 +54,7 @@ The theory is in [docs/THEORY.md](docs/THEORY.md) and the sources, with what was
 
 ## Assumptions
 
-Synchronous users, BPSK, additive white Gaussian noise, and a receiver that knows codes, amplitudes and noise level exactly. Real systems have delays, fading and estimation errors, and the results change there.
+Synchronous users (except in the last scene, where delays are whole chips), BPSK, additive white Gaussian noise, and a receiver that knows codes, amplitudes and noise level exactly. Real systems have delays, fading and estimation errors, and the results change there.
 
 ## Run it
 
