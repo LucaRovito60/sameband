@@ -11,6 +11,7 @@ export interface SweepRequest {
   /** Eb/N0 values of user 1, in dB. */
   ebN0Db: number[];
   minErrors: number;
+  minBits: number;
   maxBits: number;
 }
 
@@ -73,7 +74,12 @@ export async function runSweep(
       link,
       sigma,
       kinds.map((kind) => extra?.[kind] ?? createDetector(kind, link.r, link.amplitudes, sigma)),
-      { minErrors: request.minErrors, maxBits: request.maxBits, watchedUser: 0 },
+      {
+        minErrors: request.minErrors,
+        minBits: request.minBits,
+        maxBits: request.maxBits,
+        watchedUser: 0,
+      },
       noiseRng(request.link.seed, ebN0Db),
     );
     const report = () =>

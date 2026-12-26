@@ -1,0 +1,164 @@
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2')
+    format('woff2');
+}
+
+:root {
+  color-scheme: light dark;
+  --page: #e6ecf3;
+  --surface: #ffffff;
+  --ink: #14203a;
+  --ink-soft: #4b5973;
+  --line: #ccd6e3;
+  --control: #7d8ba3;
+  /* User 1, the one we follow, has one colour everywhere. */
+  --user1: #6a4ce2;
+  --others: #8794aa;
+  --mf: #257de0;
+  --decorrelator: #f47230;
+  --mmse: #00b894;
+  --sic: #f2a600;
+  --ml: #ee7fac;
+  --nn: #008a17;
+  --negative: #ec4647;
+  --positive: #257de0;
+  --neutral: #eef1f5;
+  --danger: #b3261e;
+  --math: 'STIX Two Text', 'Cambria Math', Cambria, Georgia, serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0f172a;
+    --surface: #17213a;
+    --ink: #e9eef8;
+    --ink-soft: #a9b6cd;
+    --line: #2d3a57;
+    --control: #7886a3;
+    --user1: #9887ef;
+    --others: #6d7b97;
+    --mf: #338ced;
+    --decorrelator: #e76624;
+    --mmse: #00a888;
+    --sic: #d28e05;
+    --ml: #e24d8b;
+    --nn: #0aac23;
+    --negative: #eb6263;
+    --positive: #338ced;
+    --neutral: #26314d;
+    --danger: #ff9d94;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font:
+    1rem/1.55 'Atkinson Hyperlegible Next',
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.2;
+  font-weight: 650;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  max-width: 70ch;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+select,
+input[type='number'] {
+  min-height: 2.75rem;
+  padding: 0.35rem 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--control);
+  border-radius: 6px;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+button.primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+
+input[type='range'] {
+  width: 100%;
+  height: 2rem;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--user1);
+  outline-offset: 2px;
+}
+
+.math {
+  font-family: var(--math);
+  font-style: italic;
+}
+
+.soft {
+  color: var(--ink-soft);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

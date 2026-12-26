@@ -9,6 +9,8 @@ export const BLOCK_BITS = 2000;
 export interface StopRule {
   /** Stop a detector once the watched user has at least this many errors... */
   minErrors: number;
+  /** ...and has seen at least this many bit intervals... */
+  minBits: number;
   /** ...or after this many bit intervals. */
   maxBits: number;
   watchedUser: number;
@@ -72,7 +74,8 @@ export class BerSimulation {
       tally.bits += nBits;
       tally.done =
         tally.bits >= this.stop.maxBits ||
-        tally.errors[this.stop.watchedUser] >= this.stop.minErrors;
+        (tally.bits >= this.stop.minBits &&
+          tally.errors[this.stop.watchedUser] >= this.stop.minErrors);
     }
   }
 }

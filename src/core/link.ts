@@ -7,7 +7,14 @@ export type CodeFamily = 'walsh' | 'gold' | 'random';
 export const MAX_USERS = 16;
 
 /** Independent random streams derived from the one seed the user sees. */
-export const STREAM = { codes: 0, display: 1, training: 2, weights: 3, noise: 1000 } as const;
+export const STREAM = {
+  codes: 0,
+  display: 1,
+  training: 2,
+  weights: 3,
+  constellation: 4,
+  noise: 1000,
+} as const;
 
 /** Everything that defines the link, except the noise level. */
 export interface LinkConfig {

@@ -21,6 +21,11 @@ export default ts.config(
     },
   },
   {
+    // These collections live in $state.raw and are replaced, never mutated.
+    files: ['src/lib/lab.svelte.ts'],
+    rules: { 'svelte/prefer-svelte-reactivity': 'off' },
+  },
+  {
     // The signal-processing core stays pure: no framework, no DOM, no packages.
     files: ['src/core/**/*.ts'],
     rules: {

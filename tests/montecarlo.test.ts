@@ -21,7 +21,7 @@ function simulate(
   const link = buildLink(config);
   const sigma = sigmaFromEbN0Db(ebN0Db);
   const detectors = kinds.map((k) => createDetector(k as 'mf', link.r, link.amplitudes, sigma));
-  const stop = { minErrors: Infinity, maxBits, watchedUser: 0 };
+  const stop = { minErrors: Infinity, minBits: 0, maxBits, watchedUser: 0 };
   const simulation = new BerSimulation(link, sigma, detectors, stop, new Rng(seed, 1));
   while (!simulation.done) simulation.runBlock();
   return { link, sigma, tallies: simulation.tallies };
@@ -101,6 +101,7 @@ describe('sweep', () => {
     detectors: ['mf', 'mmse', 'ml'],
     ebN0Db: [2, 6],
     minErrors: 100,
+    minBits: 0,
     maxBits: 60_000,
   };
   const collect = async (r: SweepRequest) => {
