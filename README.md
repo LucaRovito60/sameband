@@ -25,9 +25,11 @@ Four radios, one band, one moment. Both receivers get the same signal and the sa
 
 - whether the counts are **compatible with the exact theory**, with at most 1% false alarms for the whole curve;
 - **how many dB** the curve is off, with a 95% interval;
-- **which known mistakes** would give the same counts: Eb/N0 used as Es/N0, a factor 2 in the noise variance, symbol errors reported as bit errors, natural binary mapping instead of Gray, spreading gain not accounted for.
+- **which known mistakes** would give the same counts: Eb/N0 used as Es/N0, a factor 2 in the noise variance, symbol errors reported as bit errors, natural binary mapping instead of Gray, no fading where there should be, spreading gain not accounted for.
 
-It covers BPSK, QPSK and Gray 16-QAM over AWGN, and synchronous CDMA with your own codes and amplitudes. It sees counts, not code: it narrows the search, and it says so when several mistakes fit or none does. It was also tried on two libraries written by others, [CommPy and komm](docs/THEORY.md#the-ber-checker). Data stay in the browser. No fading, channel coding or OFDM.
+No simulation yet? For the scenario you choose, the same page says how many bits each point needs for the precision you want, and writes a commented Python program that simulates it correctly. All the programs have been run, and their counts pass the checker.
+
+It covers BPSK, QPSK and Gray 16-QAM, over AWGN or flat Rayleigh fading that is independent at every symbol, and synchronous CDMA over AWGN with your own codes and amplitudes. It sees counts, not code: it narrows the search, and it says so when several mistakes fit or none does. It was also tried on two libraries written by others, [CommPy and komm](docs/THEORY.md#the-ber-checker). Data stay in the browser. No block fading, channel coding or OFDM.
 
 ## The detectors
 

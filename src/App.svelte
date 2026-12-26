@@ -1,9 +1,11 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import Checker from './components/Checker.svelte';
+  import ChipEdge from './components/ChipEdge.svelte';
   import Controls from './components/Controls.svelte';
   import Home from './components/Home.svelte';
   import Readout from './components/Readout.svelte';
+  import TopBar from './components/TopBar.svelte';
   import Views from './components/Views.svelte';
   import { checkFromHash, type CheckInput } from './lib/checker';
   import { DETECTORS } from './lib/detectors';
@@ -91,37 +93,7 @@
   >
 </svelte:head>
 
-<header>
-  <div>
-    <p class="brand"><a href="#home">SameBand</a></p>
-    {#if !home && !check}
-      <p>Several users, one band, the same moment. See how a receiver tells them apart.</p>
-    {/if}
-  </div>
-  <nav aria-label="Scenes" class={{ home }}>
-    <ol>
-      {#each SCENES as s, i (s.id)}
-        <li>
-          <a
-            href={toHash(s)}
-            title={s.title}
-            aria-current={!home && !check && s === scene ? 'page' : undefined}
-          >
-            <span class="visually-hidden">Scene </span>{i + 1}<span class="visually-hidden">
-              : {s.title}
-            </span>
-          </a>
-        </li>
-      {/each}
-    </ol>
-    <a class="lab-link" href="#lab" aria-current={home || check || scene ? undefined : 'page'}>
-      Free lab
-    </a>
-    <a class="lab-link" href="#check" aria-current={check ? 'page' : undefined}>
-      Check a BER curve
-    </a>
-  </nav>
-</header>
+<TopBar place={home ? 'home' : check ? 'check' : scene ? 'tour' : 'lab'} {scene} />
 
 {#if home}
   <Home
@@ -137,128 +109,69 @@
   {/key}
 {:else}
   <main>
-    <section class="panel side" aria-label={scene ? 'Scene' : 'Controls'}>
-      <h1 tabindex="-1" bind:this={heading}>{scene ? scene.title : 'Free lab'}</h1>
-      {#if scene}
-        {#each scene.text as paragraph (paragraph)}
-          <p>{paragraph}</p>
-        {/each}
-        <p class="task"><strong>Try it.</strong> {scene.task}</p>
-        <Controls {lab} only={scene.controls} />
-        <Readout {lab} />
-        <div class="steps">
-          {#if previous}<a class="button" href={toHash(previous)}>Back</a>{/if}
-          {#if next}
-            <a class="button primary" href={toHash(next)}>Next: {next.title}</a>
+    <div class="band">
+      <div class="wrap title">
+        <h1 tabindex="-1" bind:this={heading}>{scene ? scene.title : 'Free lab'}</h1>
+        {#if !scene}
+          <p>Every control at once. Add users, change codes and powers, train the network.</p>
+        {/if}
+      </div>
+    </div>
+    <ChipEdge />
+    <div class="wrap columns">
+      <section class="side" aria-label={scene ? 'Explanation and controls' : 'Controls'}>
+        {#if scene}
+          {#each scene.text as paragraph (paragraph)}
+            <p>{paragraph}</p>
+          {/each}
+        {/if}
+        <div class="panel">
+          {#if scene}
+            <p class="task"><strong>Try it.</strong> {scene.task}</p>
+            <Controls {lab} only={scene.controls} />
           {:else}
-            <a class="button primary" href={toHash(null, lab.state)}>Continue in the free lab</a>
+            <Controls {lab} />
           {/if}
+          <Readout {lab} />
         </div>
-      {:else}
-        <Controls {lab} />
-        <Readout {lab} />
-      {/if}
-      <button onclick={copyLink}>{copied ? 'Link copied' : 'Copy link to this setup'}</button>
-    </section>
+        {#if scene}
+          <div class="steps">
+            {#if previous}<a class="button" href={toHash(previous)}>Back</a>{/if}
+            {#if next}
+              <a class="button primary" href={toHash(next)}>Next: {next.title}</a>
+            {:else}
+              <a class="button primary" href={toHash(null, lab.state)}>Continue in the free lab</a>
+            {/if}
+          </div>
+        {/if}
+        <button onclick={copyLink}>{copied ? 'Link copied' : 'Copy link to this setup'}</button>
+      </section>
 
-    <div class="views">
-      <Views {lab} views={scene?.views ?? ALL_VIEWS} />
-      <p class="soft">
-        Assumptions: {lab.state.delayChips === undefined
-          ? 'synchronous users'
-          : 'delays of whole chips'}, BPSK, additive white Gaussian noise, and a receiver that knows
-        codes, amplitudes and noise level exactly.
-      </p>
+      <div class="views">
+        <Views {lab} views={scene?.views ?? ALL_VIEWS} />
+        <p class="soft">
+          Assumptions: {lab.state.delayChips === undefined
+            ? 'synchronous users'
+            : 'delays of whole chips'}, BPSK, additive white Gaussian noise, and a receiver that
+          knows codes, amplitudes and noise level exactly.
+        </p>
+      </div>
     </div>
   </main>
 {/if}
 
 <style>
-  header,
-  main {
-    max-width: 78rem;
-    margin: 0 auto;
-    padding: 0 1rem;
-  }
-  header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    justify-content: space-between;
-    gap: 0.75rem 2rem;
-    padding-top: 1.5rem;
-    padding-bottom: 1.1rem;
-  }
-  .brand {
-    font-size: 1.75rem;
-    font-weight: 750;
-    line-height: 1.2;
-    letter-spacing: -0.02em;
-  }
-  .brand a {
-    text-decoration: none;
-  }
-  nav,
-  ol {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.35rem;
-  }
-  ol {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  nav a {
+  .title {
     display: grid;
-    place-items: center;
-    min-width: 2.6rem;
-    height: 2.6rem;
-    border: 1px solid var(--control);
-    border-radius: 50%;
-    text-decoration: none;
+    gap: 0.5rem;
+    padding-top: 1.1rem;
+    padding-bottom: 1.4rem;
   }
-  nav a:hover {
-    border-color: var(--ink);
-  }
-  nav .lab-link {
-    padding: 0 1rem;
-    border-radius: 1.3rem;
-  }
-  nav a[aria-current] {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: var(--surface);
-  }
-  /* On a phone the opening page starts with the demo; its links are below it. */
-  @media (max-width: 48rem) {
-    nav.home {
-      display: none;
-    }
-  }
-  @media (max-width: 30rem) {
-    nav,
-    ol {
-      gap: 0.25rem;
-    }
-    nav li a {
-      min-width: 2.35rem;
-      height: 2.35rem;
-    }
-    nav .lab-link {
-      margin-top: 0.25rem;
-    }
-  }
-  h1 {
-    font-size: 1.625rem;
-  }
-  h1:focus {
-    outline: none;
-  }
-  main {
+  .columns {
     display: grid;
-    gap: 1rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    padding-top: 1.25rem;
     padding-bottom: 3rem;
   }
   .side {
@@ -266,9 +179,6 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
     align-content: start;
-    padding: 1.1rem;
-    background: var(--surface);
-    border-radius: 8px;
   }
   .task {
     padding-left: 0.9rem;
@@ -279,38 +189,29 @@
     flex-wrap: wrap;
     gap: 0.6rem;
   }
-  .button {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    padding: 0.35rem 0.9rem;
-    border: 1px solid var(--control);
-    border-radius: 6px;
-    text-decoration: none;
-  }
-  .button.primary {
+  .steps .primary {
     flex: 1;
-    background: var(--ink);
-    border-color: var(--ink);
-    color: var(--surface);
   }
   .views {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
+    gap: 1.25rem;
     min-width: 0;
   }
   @media (min-width: 60rem) {
-    main {
-      grid-template-columns: 23rem minmax(0, 1fr);
+    .columns {
+      grid-template-columns: 24rem minmax(0, 1fr);
       align-items: start;
+      gap: 2rem;
+      padding-top: 1.75rem;
     }
     .side {
       position: sticky;
-      top: 1rem;
-      max-height: calc(100vh - 2rem);
+      top: 0;
+      max-height: 100vh;
       overflow-y: auto;
-      padding: 1.4rem;
+      margin: -0.75rem;
+      padding: 0.75rem;
     }
   }
 </style>

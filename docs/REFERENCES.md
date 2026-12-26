@@ -16,6 +16,7 @@ Checked on 26 December 2026. **Record** means that authors, title, venue and pag
 12. C. Loader, "Fast and accurate computation of binomial probabilities", 2000. [Copy at the R project](https://r-project.org/doc/reports/CLoader-dbinom-2002.pdf). The saddle-point form used for binomial probabilities. Abstract.
 13. K. Cho, D. Yoon, "On the general BER expression of one- and two-dimensional amplitude modulations", _IEEE Transactions on Communications_ 50(7), 2002, pp. 1074–1080. Exact bit error rate of Gray-mapped QAM. Abstract. The 16-QAM formula used here is verified against a sum over decision regions, not taken from the paper.
 14. R. A. Fisher, _Statistical Methods for Research Workers_, Oliver and Boyd, 1925. Combination of independent p-values. Record; the method was checked against secondary sources.
+15. A. Abdelbari, "The derivation of the probability of error for BPSK, 16-QAM and 64-QAM in Rayleigh fading channel: a unified approach", 2024. [arXiv:2406.16548](https://arxiv.org/abs/2406.16548). A preprint. Abstract. The formulas used here are verified by numerical integration, not taken from the paper.
 
 ## Further reading
 

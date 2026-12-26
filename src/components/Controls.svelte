@@ -242,7 +242,6 @@
     width: 1.15rem;
     height: 1.15rem;
     margin: 0;
-    accent-color: var(--ink);
   }
   .hint {
     font-size: 0.9375rem;

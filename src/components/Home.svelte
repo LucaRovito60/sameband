@@ -15,6 +15,7 @@
   import { SCENES } from '../scenes/scenes';
   import { toHash } from '../lib/url';
   import Canvas from './Canvas.svelte';
+  import ChipEdge from './ChipEdge.svelte';
 
   interface Props {
     home: HomeState;
@@ -65,16 +66,17 @@
     return power < 9.95 ? power.toFixed(1).replace('.0', '') : String(Math.round(power));
   });
 
-  const INTERVALS = 2;
+  let pageWidth = $state(0);
+  const intervals = $derived(pageWidth < 700 ? 2 : 4);
   const link = $derived(crowd(loudness));
-  const trace = $derived(traceSignals(link, sigmaFromEbN0Db(MESSAGE_EBN0_DB), 1, INTERVALS));
+  const trace = $derived(traceSignals(link, sigmaFromEbN0Db(MESSAGE_EBN0_DB), 1, intervals));
   /** The scale never changes, so that louder really looks louder. */
   const FULL_SCALE = 5.2;
 
   function draw(ctx: CanvasRenderingContext2D, width: number, height: number) {
-    const c = readColors(['--ink', '--line', '--user1', '--others']);
+    const c = readColors(['--user1', '--others'], ctx.canvas);
     const middle = height / 2;
-    const chip = width / (trace.nChips * INTERVALS);
+    const chip = width / (trace.nChips * intervals);
     const path = (values: Float64Array) => {
       ctx.beginPath();
       values.forEach((v, t) => {
@@ -87,7 +89,7 @@
     ctx.lineTo(width, middle);
     ctx.lineTo(0, middle);
     ctx.fillStyle = c['--others'];
-    ctx.globalAlpha = 0.28;
+    ctx.globalAlpha = 0.4;
     ctx.fill();
     ctx.globalAlpha = 1;
     path(trace.received);
@@ -96,9 +98,37 @@
     ctx.stroke();
     path(trace.users[0]);
     ctx.strokeStyle = c['--user1'];
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 3;
     ctx.stroke();
   }
+
+  /** Drawn for the page, not data: [x, y, bit]. */
+  const CLOUD = [
+    [196, 30, 1],
+    [214, 22, 1],
+    [226, 38, 1],
+    [204, 44, 1],
+    [238, 26, 1],
+    [218, 54, 1],
+    [186, 58, 1],
+    [230, 64, 1],
+    [208, 70, 1],
+    [246, 48, 1],
+    [176, 40, 1],
+    [198, 16, 1],
+    [104, 30, -1],
+    [86, 22, -1],
+    [74, 38, -1],
+    [96, 46, -1],
+    [62, 28, -1],
+    [82, 56, -1],
+    [114, 60, -1],
+    [70, 66, -1],
+    [92, 72, -1],
+    [54, 50, -1],
+    [124, 42, -1],
+    [102, 14, -1],
+  ];
 
   const readers = $derived([
     {
@@ -119,122 +149,161 @@
   };
 </script>
 
+<svelte:window bind:innerWidth={pageWidth} />
+
 <main>
-  <div class="intro">
-    <h1 tabindex="-1">Four radios talk at once. One is quiet.</h1>
-    <p>
-      They share the same band at the same moment. Make the others louder, and see who can still
-      read the quiet one.
-    </p>
-  </div>
-
-  <section class="stage" aria-label="Live demo">
-    <div class="message">
-      <label for="message">The quiet radio sends (write what you like)</label>
-      <input
-        id="message"
-        type="text"
-        value={home.message}
-        maxlength={MAX_CHARACTERS}
-        autocomplete="off"
-        autocapitalize="characters"
-        spellcheck="false"
-        oninput={(e) => {
-          const message = cleanMessage(e.currentTarget.value);
-          e.currentTarget.value = message;
-          change({ message });
-        }}
-      />
-    </div>
-    <div class="field">
-      <label for="loudness">
-        The loudest radio has <output>{times}×</output> the power of the quiet one
-      </label>
-      <input
-        id="loudness"
-        type="range"
-        min="0"
-        max={MAX_LOUDNESS_DB}
-        value={loudness}
-        aria-valuetext="{times} times"
-        oninput={(e) => change({ loudnessDb: e.currentTarget.valueAsNumber })}
-      />
-    </div>
-
-    <div class="readers">
-      {#each readers as reader (reader.name)}
-        <div class="reader">
-          <h2>{reader.name}</h2>
-          <p class="visually-hidden">reads: {reader.text}</p>
-          <div class="text" aria-hidden="true">
-            {#each reader.text as ch, i (i)}
-              <span class={{ wrong: ch !== home.message[i] }}>{ch}</span>
-            {/each}
-          </div>
-          <p class="verdict">{verdict(reader.text)}</p>
-          <p class="soft">{reader.how}</p>
+  <section class="band" aria-label="Live demo">
+    <div class="wrap stage">
+      <div class="intro">
+        <h1 tabindex="-1">Four radios talk at once. One is quiet.</h1>
+        <p>
+          They share the same band at the same moment. Make the others louder, and see who can still
+          read the quiet one.
+        </p>
+      </div>
+      <div class="controls">
+        <div class="field">
+          <label for="message">The quiet radio sends (write what you like)</label>
+          <input
+            id="message"
+            type="text"
+            value={home.message}
+            maxlength={MAX_CHARACTERS}
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            oninput={(e) => {
+              const message = cleanMessage(e.currentTarget.value);
+              e.currentTarget.value = message;
+              change({ message });
+            }}
+          />
         </div>
-      {/each}
+        <div class="field">
+          <label for="loudness">
+            The loudest radio has <output>{times}×</output> the power of the quiet one
+          </label>
+          <input
+            id="loudness"
+            type="range"
+            min="0"
+            max={MAX_LOUDNESS_DB}
+            value={loudness}
+            aria-valuetext="{times} times"
+            oninput={(e) => change({ loudnessDb: e.currentTarget.valueAsNumber })}
+          />
+        </div>
+      </div>
+
+      <div class="readers">
+        {#each readers as reader (reader.name)}
+          <div class="reader">
+            <h2>{reader.name}</h2>
+            <p class="visually-hidden">reads: {reader.text}</p>
+            <div class="text" aria-hidden="true">
+              {#each reader.text as ch, i (i)}
+                <span class={{ wrong: ch !== home.message[i] }}>{ch}</span>
+              {/each}
+            </div>
+            <p class="verdict">{verdict(reader.text)}</p>
+            <p class="soft">{reader.how}</p>
+          </div>
+        {/each}
+      </div>
     </div>
 
     <figure>
       <Canvas
-        height={110}
+        height={150}
         {draw}
         label="What the antenna gets, with the quiet radio alone drawn on top at the same scale. The loudest radio has {times} times its power."
       />
-      <figcaption class="soft">
-        <span class="key others"></span> what the antenna gets
-        <span class="key quiet"></span> the quiet radio inside it
+      <figcaption class="wrap soft">
+        <span><i class="key others"></i> what the antenna gets</span>
+        <span><i class="key quiet"></i> the quiet radio inside it</span>
+        <button onclick={onshare}>{copied ? 'Link copied' : 'Copy link to this message'}</button>
       </figcaption>
     </figure>
   </section>
+  <ChipEdge />
 
-  <div class="next">
-    <a class="button primary" href={toHash(SCENES[0])}>See how it works, in eight steps</a>
-    <button onclick={onshare}>{copied ? 'Link copied' : 'Copy link to this message'}</button>
-    <a class="button" href="#lab">Open the free lab</a>
-    <a class="button" href="#check">Check your own BER curve</a>
+  <div class="wrap">
+    <p class="about">
+      This is CDMA, the idea behind GPS and 3G phones. Nothing here is a recording: every character
+      is simulated chip by chip in your browser, with noise. The detectors are the textbook ones,
+      and their error rates are checked against theory.
+    </p>
+    <div class="paths">
+      <section>
+        <svg viewBox="0 0 300 90" aria-hidden="true">
+          <path class="one" d="M0 34V12H40V34H60V12H80V34H120V12H180V34H200V12H220V34H300" />
+          <path class="two" d="M0 56V78H20V56H60V78H100V56H140V78H160V56H220V78H260V56H300" />
+        </svg>
+        <h2>See how it works</h2>
+        <p>
+          Eight short steps, from one radio alone to a neural network, a jammer and radios out of
+          step.
+        </p>
+        <a class="button primary" href={toHash(SCENES[0])}>Start the tour</a>
+      </section>
+      <section>
+        <svg viewBox="0 0 300 90" aria-hidden="true">
+          <path class="axis" d="M150 6V84" />
+          {#each CLOUD as [x, y, sent], i (i)}
+            <circle class={sent > 0 ? 'one' : 'two'} cx={x} cy={y} r="4" />
+          {/each}
+        </svg>
+        <h2>Try your own case</h2>
+        <p>Up to 16 users, three families of codes, any power. Six receivers side by side.</p>
+        <a class="button" href="#lab">Open the free lab</a>
+      </section>
+      <section>
+        <svg viewBox="0 0 300 90" aria-hidden="true">
+          <path class="axis" d="M10 8C120 14 190 34 236 86" />
+          <path class="one" d="M10 6C130 8 220 24 290 74" stroke-dasharray="7 5" />
+          {#each [[60, 9], [120, 15], [180, 28], [236, 47]] as [x, y] (x)}
+            <circle class="one" cx={x} cy={y} r="5" />
+          {/each}
+        </svg>
+        <h2>Check your simulation</h2>
+        <p>
+          Paste the errors you counted. See whether your BER curve is right, how many dB it is off,
+          and why it may be.
+        </p>
+        <a class="button" href="#check">Check a BER curve</a>
+      </section>
+    </div>
   </div>
-  <p class="soft">
-    This is CDMA, the idea behind GPS and 3G phones. Nothing here is a recording: every character is
-    simulated chip by chip in your browser, with noise. The detectors are the textbook ones, and
-    their error rates are checked against theory.
-  </p>
 </main>
 
 <style>
-  main {
+  .stage {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 1.25rem;
-    max-width: 78rem;
-    margin: 0 auto;
-    padding: 0.5rem 1rem 3rem;
+    gap: 1.5rem;
+    padding-top: 1.1rem;
   }
   .intro {
     display: grid;
     gap: 0.6rem;
   }
   h1 {
-    font-size: clamp(1.75rem, 1.2rem + 2.6vw, 3rem);
-    font-weight: 750;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
-  }
-  h1:focus {
-    outline: none;
+    font-size: clamp(1.9rem, 1.1rem + 3.6vw, 4rem);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
   }
   .intro p {
-    font-size: clamp(1rem, 0.95rem + 0.3vw, 1.1875rem);
+    font-size: clamp(1rem, 0.95rem + 0.3vw, 1.25rem);
+    color: var(--ink-soft);
   }
-  .stage {
+  .controls {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.1rem;
-    padding: 1.1rem;
-    background: var(--surface);
-    border-radius: 8px;
+    gap: 1rem 2.5rem;
+  }
+  .field {
+    display: grid;
+    gap: 0.35rem;
+    align-content: start;
   }
   .field output {
     display: inline-block;
@@ -242,24 +311,28 @@
     text-align: right;
     font-weight: 750;
   }
+  #message {
+    width: 100%;
+    font-weight: 650;
+  }
   .readers {
     display: grid;
-    gap: 1.1rem;
+    gap: 1.25rem;
   }
-  h2 {
+  .reader h2 {
     font-size: 1.0625rem;
   }
   .text {
     display: grid;
     grid-template-columns: repeat(20, minmax(0, 1fr));
     margin: 0.35rem 0;
-    font-size: clamp(1.0625rem, 0.5rem + 2.6vw, 2.25rem);
+    font-size: clamp(1.0625rem, 0.4rem + 3.1vw, 3rem);
     font-weight: 700;
-    line-height: 1.35;
+    line-height: 1.3;
     text-align: center;
   }
   .text span {
-    min-height: 1.35em;
+    min-height: 1.3em;
     border-bottom: 3px solid transparent;
     white-space: pre;
   }
@@ -272,9 +345,18 @@
   }
   figure {
     margin: 0;
+    padding: 1rem 0 1.25rem;
   }
   figcaption {
-    margin-top: 0.4rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+    margin-top: 0.75rem;
+  }
+  figcaption button {
+    margin-left: auto;
+    color: var(--ink);
   }
   .key {
     display: inline-block;
@@ -283,44 +365,61 @@
     vertical-align: middle;
   }
   .key.quiet {
-    margin-left: 0.8rem;
     border-color: var(--user1);
   }
-  .message {
-    display: grid;
-    gap: 0.35rem;
+  .about {
+    padding: 1.75rem 0 2.25rem;
   }
-  .next {
-    display: flex;
-    flex-wrap: wrap;
+  .paths {
+    display: grid;
+    gap: 2.5rem;
+    padding-bottom: 4rem;
+  }
+  .paths section {
+    display: grid;
+    justify-items: start;
+    align-content: start;
     gap: 0.6rem;
   }
-  .message input {
+  .paths svg {
     width: 100%;
-    font-weight: 650;
-    min-height: 2.75rem;
-    padding: 0.35rem 0.9rem;
-    background: var(--surface);
-    border: 1px solid var(--control);
-    border-radius: 6px;
+    max-width: 20rem;
+    height: auto;
+    margin-bottom: 0.3rem;
+    fill: none;
+    stroke-width: 3;
   }
-  .button {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    padding: 0.35rem 1.1rem;
-    border: 1px solid var(--control);
-    border-radius: 6px;
-    text-decoration: none;
+  .paths .one {
+    stroke: var(--user1);
   }
-  .button.primary {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: var(--surface);
+  .paths .two {
+    stroke: var(--others);
   }
-  @media (min-width: 48rem) {
-    .stage {
-      padding: 1.6rem;
+  .paths circle.one {
+    fill: var(--user1);
+  }
+  .paths .axis {
+    stroke: var(--ink);
+    stroke-width: 2;
+  }
+  .paths .button {
+    margin-top: 0.4rem;
+  }
+  @media (max-width: 30rem) {
+    figcaption button {
+      margin-left: 0;
+    }
+  }
+  @media (min-width: 60rem) {
+    .controls {
+      grid-template-columns: 1fr 1fr;
+    }
+    .paths {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3rem;
+    }
+    .paths section {
+      grid-template-rows: auto auto 1fr auto;
     }
   }
 </style>

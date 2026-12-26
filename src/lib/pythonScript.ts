@@ -9,6 +9,9 @@ export interface ScriptPlan {
   targetErrors: number;
 }
 
+/** Limit of bits per point, written in the program. */
+export const MAX_SCRIPT_BITS = 20_000_000;
+
 const NAMES: Record<Modulation, string> = {
   bpsk: 'BPSK',
   qpsk: 'QPSK, Gray mapping',

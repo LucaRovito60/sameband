@@ -69,29 +69,10 @@
 </div>
 
 <style>
-  .scroll {
-    overflow-x: auto;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.9375rem;
-  }
   caption {
     text-align: left;
     font-weight: 650;
     padding-bottom: 0.4rem;
-  }
-  th,
-  td {
-    padding: 0.45rem 0.75rem 0.45rem 0;
-    text-align: left;
-    font-weight: 400;
-    border-bottom: 1px solid var(--line);
-  }
-  thead th {
-    color: var(--ink-soft);
-    vertical-align: bottom;
   }
   .name {
     display: inline-flex;
@@ -105,9 +86,6 @@
   @media (max-width: 40rem) {
     .wide {
       display: none;
-    }
-    table {
-      font-size: 0.875rem;
     }
     th,
     td {

@@ -99,7 +99,7 @@
             onchange={() => lab.toggle(d.kind)}
           />
           <MarkerIcon marker={d.marker} color={d.color} />
-          {d.name}
+          {d.name}{#if reason && d.kind === 'nn'}, not trained yet{/if}
         </label>
       </li>
     {/each}
@@ -225,13 +225,11 @@
   }
   label.off {
     color: var(--ink-soft);
-    text-decoration: line-through;
     cursor: default;
   }
   input {
     width: 1.1rem;
     height: 1.1rem;
-    accent-color: var(--ink);
   }
   .chart {
     position: relative;

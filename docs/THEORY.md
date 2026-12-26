@@ -173,6 +173,7 @@ With another seed the last row gave 33 (1.1%).
 | Noise variance times or over 2         | worse or better by 3.01 dB                               |
 | Symbol errors reported as bit errors   | symbol error rate in place of BER                        |
 | Natural binary mapping instead of Gray | about 1.5 times (QPSK) or 1.33 times (16-QAM) the errors |
+| No fading in the simulation            | the AWGN curve in place of the Rayleigh one              |
 | Eb/N0 applied to a single chip         | better by `10 log₁₀ N`                                   |
 | Noise scaled for chips of power 1      | worse by `10 log₁₀ N`                                    |
 
@@ -190,6 +191,24 @@ With MMSE, the wrong noise level is assumed to reach the detector too. The tests
 | CommPy 0.6.0, Eb/N0 passed where it expects SNR | not compatible; no single known mistake fits | 20 of 20 |
 
 CommPy is not wrong: its noise level is right, and its modems simply number the points in binary order. This cause was missing from the list until this trial, and the checker had answered that no known mistake explained the counts.
+
+**Rayleigh fading.** Every symbol is multiplied by its own complex Gaussian gain of mean power 1, known to the receiver, so its Eb/N0 is exponential around the mean `γ`. The average of `Q(√(cg))` over an exponential `g` of mean `γ` is `½ (1 − √(cγ / (2 + cγ)))` [15]; putting it in place of each `Q` above gives the bit error rates, with `c = 2` for BPSK and QPSK and `c = 0.8, 7.2, 20` for 16-QAM. Symbol error rates and natural mapping are integrated numerically. The Python reference obtains every value in another way, from sums over decision regions and a different integral, and agrees to 1e-9.
+
+The bits of a symbol share its gain, so in a deep fade they fail together and the count varies more than a binomial. The checker computes the exact variance and divides errors and bits by the excess, as for natural mapping. False alarms on 3,000 correct curves per row:
+
+| Case                                                          | With the correction | Without |
+| ------------------------------------------------------------- | ------------------- | ------- |
+| QPSK, 0 to 15 dB, 2,000 bits per point                        | 13                  | 41      |
+| 16-QAM, 0 to 15 dB, 2,000 bits per point                      | 7                   | 81      |
+| QPSK, 0 to 15 dB, stop after the block with the 30th error    | 9                   | 34      |
+| 16-QAM, 0 to 15 dB, stop after the block with the 30th error  | 13                  | 66      |
+| 16-QAM, 20 to 30 dB, stop after the block with the 10th error | 7                   | 93      |
+
+The correction is not an exact test: it matches the variance, not the whole distribution, and the table is what supports it. If one gain lasts for several symbols, errors come in longer bursts and the test does not hold.
+
+**How many bits.** To fall within `±ε` of the true rate 95 times in 100, a point needs about `n = v (1.96/ε)² (1 − p)/p` bits, where `v` is the excess variance, 1 for AWGN. That is about 96 errors for ±20%. In simulations of four cases, 94.9% to 95.9% of the estimates were within the precision asked for.
+
+**Python programs.** The page writes a program for the scenario chosen. The tests cover BPSK, QPSK and 16-QAM with and without fading, and CDMA with three detectors: each program was run, its counts pass the checker, and the theory it prints agrees with the page. `npm run scripts` runs them again.
 
 **Example.** QPSK at 0 dB, 3,272 errors in 20,000 bits: 16.4%, against 7.9% in theory. With 3.01 dB less, `Q(√(2 · 0.5)) = Q(1) = 15.9%`, which is compatible.
 

@@ -16,10 +16,9 @@
 </script>
 
 {#each views as view (view)}
-  <section>
+  <section class="panel">
     {#if view === 'errors'}
       <h2>How often is user 1 misread?</h2>
-      <BerTable {lab} />
       <div class="status" role="status">
         {#if lab.status === 'running'}
           <span>Simulating: {lab.finishedPoints} of {lab.totalPoints} points</span>
@@ -35,6 +34,7 @@
         {/if}
       </div>
       <BerChart {lab} />
+      <BerTable {lab} />
     {:else if view === 'network'}
       <h2>Can a neural network learn it?</h2>
       <NeuralPanel {lab} />
@@ -73,18 +73,6 @@
 {/each}
 
 <style>
-  section {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.9rem;
-    align-content: start;
-    padding: 1.1rem;
-    background: var(--surface);
-    border-radius: 8px;
-  }
-  h2 {
-    font-size: 1.375rem;
-  }
   .status {
     display: flex;
     flex-wrap: wrap;
@@ -95,10 +83,5 @@
   }
   .danger {
     color: var(--danger);
-  }
-  @media (min-width: 60rem) {
-    section {
-      padding: 1.4rem;
-    }
   }
 </style>

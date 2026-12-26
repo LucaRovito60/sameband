@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- New look: one dark band on every page, edged with a spreading code, three clear sections, and an opening page with the signal at full width.
+- BER checker: flat Rayleigh fading for BPSK, QPSK and 16-QAM, with a correction for bits that fail together.
+- BER checker: bits needed for a chosen precision, and a commented Python program for the chosen scenario.
+- BER checker: the offset from theory is drawn on a ruler.
 - BER checker: natural binary mapping is among the known causes, with a correction for errors that come in pairs.
 - BER checker: tested on counts from two libraries written by others, CommPy and komm.
 
