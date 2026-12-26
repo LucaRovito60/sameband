@@ -1,0 +1,21 @@
+# References
+
+Checked on 26 December 2026. **Record** means that authors, title, venue and pages were matched against a library, publisher or index record. **Abstract** means that the abstract or an index summary was also read and supports what is attributed to the work here. None of the full texts was consulted unless stated.
+
+1. S. Verdú, _Multiuser Detection_, Cambridge University Press, 1998. ISBN 978-0-521-59373-1. Notation, optimal detection (ch. 4), decorrelating detector (ch. 5), other linear detectors (ch. 6), decision-driven detectors (ch. 7). Record and table of contents. The difference between jointly and individually optimal detection was checked against an excerpt of [lecture notes from Rutgers WINLAB](https://www.winlab.rutgers.edu/~narayan/Course/WSID/Lectures02/lect21.pdf) and by simulation, not in the book.
+2. R. Lupas, S. Verdú, "Linear multiuser detectors for synchronous code-division multiple-access channels", _IEEE Transactions on Information Theory_ 35(1), 1989, pp. 123–136. [doi:10.1109/18.42183](https://doi.org/10.1109/18.42183). Decorrelating detector and near-far resistance. Abstract.
+3. U. Madhow, M. L. Honig, "MMSE interference suppression for direct-sequence spread-spectrum CDMA", _IEEE Transactions on Communications_ 42(12), 1994, pp. 3178–3188. Record. It treats adaptive MMSE receivers; the matrix form used here follows [1].
+4. P. Patel, J. Holtzman, "Analysis of a simple successive interference cancellation scheme in a DS/CDMA system", _IEEE Journal on Selected Areas in Communications_ 12(5), 1994, pp. 796–807. [doi:10.1109/49.298053](https://doi.org/10.1109/49.298053). Record; content unverified.
+5. S. Verdú, "Minimum probability of error for asynchronous Gaussian multiple-access channels", _IEEE Transactions on Information Theory_ 32(1), 1986, pp. 85–96. [doi:10.1109/TIT.1986.1057121](https://doi.org/10.1109/TIT.1986.1057121). Maximum-likelihood multiuser detection, in the more general asynchronous case. Abstract.
+6. B. Aazhang, B.-P. Paris, G. C. Orsak, "Neural networks for multiuser detection in code-division multiple-access communications", _IEEE Transactions on Communications_ 40(7), 1992, pp. 1212–1222. [doi:10.1109/26.153366](https://doi.org/10.1109/26.153366). Abstract.
+7. R. Gold, "Optimal binary sequences for spread spectrum multiplexing", _IEEE Transactions on Information Theory_ 13(4), 1967, pp. 619–621. [doi:10.1109/TIT.1967.1054048](https://doi.org/10.1109/TIT.1967.1054048). Families of sequences with bounded cross-correlation. Abstract. The three values of the length-31 family are verified by the test suite, not taken from the paper.
+8. E. B. Wilson, "Probable inference, the law of succession, and statistical inference", _Journal of the American Statistical Association_ 22(158), 1927, pp. 209–212. [doi:10.1080/01621459.1927.10502953](https://doi.org/10.1080/01621459.1927.10502953). Record.
+9. D. Blackman, S. Vigna, "Scrambled linear pseudorandom number generators", [arXiv:1805.01407](https://arxiv.org/abs/1805.01407). The xoshiro family of generators. Abstract.
+10. D. P. Kingma, J. Ba, "Adam: a method for stochastic optimization", [arXiv:1412.6980](https://arxiv.org/abs/1412.6980). Record.
+11. N. Shlezinger, R. Fu, Y. C. Eldar, "DeepSIC: deep soft interference cancellation for multiuser MIMO detection", _IEEE Transactions on Wireless Communications_ 20(2), 2021, pp. 1349–1362. [arXiv:2002.03214](https://arxiv.org/abs/2002.03214). Record.
+
+## Further reading
+
+- S. Moshavi, "Multi-user detection for DS-CDMA communications", _IEEE Communications Magazine_, October 1996, pp. 124–136. [doi:10.1109/35.544334](https://doi.org/10.1109/35.544334). A survey, and a good first read. Record.
+- A. Duel-Hallen, J. Holtzman, Z. Zvonar, "Multiuser detection for CDMA systems", _IEEE Personal Communications_ 2(2), 1995, pp. 46–58. [doi:10.1109/98.382531](https://doi.org/10.1109/98.382531). Abstract.
+- H. S. Lim, W. K. Wong, "Interactive teaching of multi-user detection for DS-CDMA systems using MATLAB", _International Journal of Engineering Education_ 21(4), 2005, pp. 618–624. [PDF](https://www.ijee.ie/articles/Vol21-4/1651.pdf). The closest teaching tool found: MATLAB instead of the browser. Abstract.
