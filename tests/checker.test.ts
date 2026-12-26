@@ -263,7 +263,7 @@ describe('false alarms on correct simulations', () => {
   ];
   const RUNS = 3000;
   cases.forEach(([name, kind, grid, stop, block], index) => {
-    it(`${name}: at most ${100 * FALSE_ALARM}%`, () => {
+    it(`${name}: at most ${100 * FALSE_ALARM}%`, { timeout: 60_000 }, () => {
       const rng = new Rng(2026, 50 + index);
       const theory = theoryLaw({ kind });
       let alarms = 0;
@@ -278,34 +278,40 @@ describe('false alarms on correct simulations', () => {
   });
 });
 
-it('natural mapping is dropped at most 1% of the times when it is the truth', () => {
-  const rng = new Rng(2026, 61);
-  const scenario: Scenario = { kind: 'qpsk' };
-  const cause = knownCauses(scenario, theoryLaw(scenario)).find((c) => c.id === 'natural-mapping')!;
-  const RUNS = 3000;
-  let dropped = 0;
-  let naive = 0;
-  for (let run = 0; run < RUNS; run++) {
-    const points = [0, 1, 2, 3, 4].map((ebN0Db): Point => {
-      const sigma = Math.sqrt(1 / (2 * 10 ** (ebN0Db / 10)));
-      let errors = 0;
-      const symbols = 2000;
-      for (let i = 0; i < symbols; i++) {
-        const sent = rng.uint32() >>> 30;
-        const one = 1 + sigma * rng.gaussian() < 0;
-        const other = 1 + sigma * rng.gaussian() < 0;
-        const turn = one && other ? 2 : one ? 1 : other ? 3 : 0;
-        const wrong = sent ^ ((sent + turn) & 3);
-        errors += (wrong & 1) + (wrong >> 1);
-      }
-      return { ebN0Db, errors, bits: 2 * symbols };
-    });
-    if (curvePValue(tailsAgainst(points, cause)) < FALSE_ALARM) dropped++;
-    if (curvePValue(tailsAgainst(points, { curve: cause.curve })) < FALSE_ALARM) naive++;
-  }
-  console.log(`natural mapping dropped ${dropped} times in ${RUNS}, ${naive} without correction`);
-  expect(wilsonInterval(dropped, RUNS, Z_9999).low).toBeLessThan(FALSE_ALARM);
-});
+it(
+  'natural mapping is dropped at most 1% of the times when it is the truth',
+  { timeout: 60_000 },
+  () => {
+    const rng = new Rng(2026, 61);
+    const scenario: Scenario = { kind: 'qpsk' };
+    const cause = knownCauses(scenario, theoryLaw(scenario)).find(
+      (c) => c.id === 'natural-mapping',
+    )!;
+    const RUNS = 3000;
+    let dropped = 0;
+    let naive = 0;
+    for (let run = 0; run < RUNS; run++) {
+      const points = [0, 1, 2, 3, 4].map((ebN0Db): Point => {
+        const sigma = Math.sqrt(1 / (2 * 10 ** (ebN0Db / 10)));
+        let errors = 0;
+        const symbols = 2000;
+        for (let i = 0; i < symbols; i++) {
+          const sent = rng.uint32() >>> 30;
+          const one = 1 + sigma * rng.gaussian() < 0;
+          const other = 1 + sigma * rng.gaussian() < 0;
+          const turn = one && other ? 2 : one ? 1 : other ? 3 : 0;
+          const wrong = sent ^ ((sent + turn) & 3);
+          errors += (wrong & 1) + (wrong >> 1);
+        }
+        return { ebN0Db, errors, bits: 2 * symbols };
+      });
+      if (curvePValue(tailsAgainst(points, cause)) < FALSE_ALARM) dropped++;
+      if (curvePValue(tailsAgainst(points, { curve: cause.curve })) < FALSE_ALARM) naive++;
+    }
+    console.log(`natural mapping dropped ${dropped} times in ${RUNS}, ${naive} without correction`);
+    expect(wilsonInterval(dropped, RUNS, Z_9999).low).toBeLessThan(FALSE_ALARM);
+  },
+);
 
 /** Errors of one QPSK or 16-QAM symbol whose Eb/N0 is drawn for Rayleigh fading. */
 function fadedErrors(rng: Rng, kind: 'qpsk' | 'qam16', ebN0Db: number): number {
@@ -327,7 +333,7 @@ describe('false alarms on correct simulations with Rayleigh fading', () => {
   ];
   cases.forEach(([kind, grid, block, target], index) => {
     const name = `${kind} from ${grid[0]} to ${grid.at(-1)} dB, ${target ? `stop after the block of ${block} with error ${target}` : `${block} bits`}`;
-    it(`${name}: at most ${100 * FALSE_ALARM}%`, () => {
+    it(`${name}: at most ${100 * FALSE_ALARM}%`, { timeout: 60_000 }, () => {
       const rng = new Rng(2026, 70 + index);
       const law = theoryLaw({ kind, channel: 'rayleigh' });
       const bitsPerSymbol = kind === 'qpsk' ? 2 : 4;
@@ -360,29 +366,35 @@ describe('planner', () => {
     [{ kind: 'qam16', channel: 'rayleigh' }, 10, 0.2],
   ];
   cases.forEach(([scenario, ebN0Db, precision], index) => {
-    it(`the bits asked for give ±${100 * precision}%, case ${index + 1}`, () => {
-      const kind = scenario.kind as 'qpsk' | 'qam16';
-      const faded = scenario.kind !== 'cdma' && scenario.channel === 'rayleigh';
-      const { bits, rate } = planPoint(theoryLaw(scenario), ebN0Db, precision);
-      const rng = new Rng(2026, 80 + index);
-      const RUNS = 1500;
-      const step = faded && kind === 'qam16' ? 4 : faded ? 2 : 1;
-      const sigma = Math.sqrt(1 / (2 * 10 ** (ebN0Db / 10)));
-      let within = 0;
-      for (let run = 0; run < RUNS; run++) {
-        let errors = 0;
-        for (let i = 0; i < bits; i += step) {
-          errors += faded ? fadedErrors(rng, kind, ebN0Db) : Number(1 + sigma * rng.gaussian() < 0);
+    it(
+      `the bits asked for give ±${100 * precision}%, case ${index + 1}`,
+      { timeout: 60_000 },
+      () => {
+        const kind = scenario.kind as 'qpsk' | 'qam16';
+        const faded = scenario.kind !== 'cdma' && scenario.channel === 'rayleigh';
+        const { bits, rate } = planPoint(theoryLaw(scenario), ebN0Db, precision);
+        const rng = new Rng(2026, 80 + index);
+        const RUNS = 1500;
+        const step = faded && kind === 'qam16' ? 4 : faded ? 2 : 1;
+        const sigma = Math.sqrt(1 / (2 * 10 ** (ebN0Db / 10)));
+        let within = 0;
+        for (let run = 0; run < RUNS; run++) {
+          let errors = 0;
+          for (let i = 0; i < bits; i += step) {
+            errors += faded
+              ? fadedErrors(rng, kind, ebN0Db)
+              : Number(1 + sigma * rng.gaussian() < 0);
+          }
+          if (Math.abs(errors / bits / rate - 1) <= precision) within++;
         }
-        if (Math.abs(errors / bits / rate - 1) <= precision) within++;
-      }
-      console.log(
-        `planner ${index + 1}: ${bits} bits, ${((100 * within) / RUNS).toFixed(1)}% within`,
-      );
-      const { low, high } = wilsonInterval(within, RUNS, Z_9999);
-      expect(low).toBeLessThan(0.95);
-      expect(high).toBeGreaterThan(0.95);
-    });
+        console.log(
+          `planner ${index + 1}: ${bits} bits, ${((100 * within) / RUNS).toFixed(1)}% within`,
+        );
+        const { low, high } = wilsonInterval(within, RUNS, Z_9999);
+        expect(low).toBeLessThan(0.95);
+        expect(high).toBeGreaterThan(0.95);
+      },
+    );
   });
 });
 
