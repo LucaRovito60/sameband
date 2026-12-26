@@ -40,7 +40,12 @@ def demodulate(modulation, received):
     return np.stack(columns, axis=1).astype(int)
 
 
-def natural_mapping_block(modulation, ebn0_db, n_symbols, rng):
+def rayleigh_gains(n_symbols, rng):
+    """One complex Gaussian gain per symbol, of mean power 1."""
+    return (rng.normal(size=n_symbols) + 1j * rng.normal(size=n_symbols)) / math.sqrt(2)
+
+
+def natural_mapping_block(modulation, ebn0_db, n_symbols, rng, fading=False):
     """Points numbered in binary order, decided by minimum distance. Returns (errors, bits)."""
     k = BITS_PER_SYMBOL[modulation]
     if modulation == "qpsk":
@@ -52,12 +57,15 @@ def natural_mapping_block(modulation, ebn0_db, n_symbols, rng):
     scale = math.sqrt(1 / (2 * k * 10 ** (ebn0_db / 10)))
     noise = rng.normal(size=n_symbols) + 1j * rng.normal(size=n_symbols)
     received = points[sent] + scale * noise
+    if fading:
+        gains = rayleigh_gains(n_symbols, rng)
+        received = (gains * points[sent] + scale * noise) / gains
     decided = np.abs(received[:, None] - points[None]).argmin(axis=1)
     return sum(int(bin(x).count("1")) for x in (sent ^ decided).tolist()), k * n_symbols
 
 
-def awgn_block(modulation, ebn0_db, n_symbols, rng, fault=None):
-    """Returns (errors, trials) of one block."""
+def awgn_block(modulation, ebn0_db, n_symbols, rng, fault=None, fading=False):
+    """Returns (errors, trials) of one block. With fading, the receiver knows every gain."""
     k = BITS_PER_SYMBOL[modulation]
     bits = rng.integers(0, 2, size=(n_symbols, k))
     ebn0 = 10 ** (ebn0_db / 10)
@@ -69,6 +77,9 @@ def awgn_block(modulation, ebn0_db, n_symbols, rng, fault=None):
         per_dimension = 1 / (4 * esn0)
     noise = rng.normal(size=n_symbols) + 1j * rng.normal(size=n_symbols)
     received = modulate(modulation, bits) + math.sqrt(per_dimension) * noise
+    if fading and fault != "no-fading":
+        gains = rayleigh_gains(n_symbols, rng)
+        received = modulate(modulation, bits) + math.sqrt(per_dimension) * noise / gains
     wrong = demodulate(modulation, received) != bits
     if fault == "symbol-errors":
         return int(wrong.any(axis=1).sum()), n_symbols

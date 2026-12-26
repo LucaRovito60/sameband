@@ -70,6 +70,62 @@ def natural_rate(modulation, ebn0_db):
     return total / 4 / 2
 
 
+def symbol_moments(modulation, mapping, ebn0):
+    """Mean and mean square of the wrong bits in a symbol, and the chance that any is wrong.
+
+    Sums over every pair of sent and decided points. ebn0 is linear.
+    """
+    k = sim.BITS_PER_SYMBOL[modulation]
+    differ = lambda a, b: bin(a ^ b).count("1")
+    if modulation == "qam16":
+        sigma = math.sqrt(10 / (2 * k * ebn0))
+        labels = {"gray": [0, 1, 3, 2], "natural": [0, 1, 2, 3]}[mapping]
+        go = np.zeros((4, 4))
+        for i in range(4):
+            for j in range(4):
+                if i != j:
+                    d = 2 * abs(i - j)
+                    go[i, j] = ref.q_function((d - 1) / sigma)
+                    if j not in (0, 3):
+                        go[i, j] -= ref.q_function((d + 1) / sigma)
+            go[i, i] = 1 - go[i].sum()
+        wrong = [[differ(labels[i], labels[j]) for j in range(4)] for i in range(4)]
+        cases = [
+            (go[i, j] * go[m, n] / 16, wrong[i][j] + wrong[m][n])
+            for i in range(4) for j in range(4) for m in range(4) for n in range(4)
+        ]
+    else:
+        q = ref.q_function(math.sqrt(2 * ebn0))
+        if modulation == "bpsk":
+            cases = [(q, 1)]
+        else:
+            turn = [(1 - q) ** 2, q * (1 - q), q * q, q * (1 - q)]
+            labels = {"gray": [0, 1, 3, 2], "natural": [0, 1, 2, 3]}[mapping]
+            cases = [
+                (turn[t] / 4, differ(labels[s], labels[(s + t) % 4]))
+                for s in range(4) for t in range(4)
+            ]
+    return np.array([
+        sum(p * n for p, n in cases),
+        sum(p * n * n for p, n in cases),
+        sum(p for p, n in cases if n > 0),
+    ])
+
+
+def rayleigh_rates(modulation, mapping, ebn0_db):
+    """Average over an exponential Eb/N0, by the trapezoidal rule in its logarithm."""
+    mean = 10 ** (ebn0_db / 10)
+    step = 0.05
+    total = np.zeros(3)
+    for x in np.arange(-45, 5, step):
+        g = math.exp(x)
+        total += step * g * math.exp(-g) * symbol_moments(modulation, mapping, mean * g)
+    k = sim.BITS_PER_SYMBOL[modulation]
+    wrong, square, ser = total
+    p = wrong / k
+    return {"ber": p, "ser": ser, "spread": (square - wrong**2) / (k * p * (1 - p))}
+
+
 def cdma_rate(chips, amplitudes, user, detector, ebn0_db):
     codes = chips / math.sqrt(chips.shape[0])
     r = codes.T @ codes
@@ -191,21 +247,47 @@ def main():
                 "modulation": modulation, "fault": "natural-mapping", "points": sim.run(block, grid),
             })
 
+    rng = np.random.default_rng(SEED + 4)
+    rayleigh = [
+        {"modulation": m, "mapping": mapping, "ebN0Db": db, **rayleigh_rates(m, mapping, db)}
+        for m, mapping in [
+            ("bpsk", "gray"), ("qpsk", "gray"), ("qpsk", "natural"),
+            ("qam16", "gray"), ("qam16", "natural"),
+        ]
+        for db in (-10, 0, 10, 20, 35, 60)
+    ]
+    faded = []
+    common = [None, "no-fading", "noise-double", "noise-half"]
+    more = common + ["es-n0", "symbol-errors", "natural-mapping"]
+    for modulation, faults in (("bpsk", common), ("qpsk", more), ("qam16", more)):
+        for fault in faults:
+            for _ in range(20):
+                if fault == "natural-mapping":
+                    block = lambda db: sim.natural_mapping_block(modulation, db, 10_000, rng, True)
+                else:
+                    block = lambda db: sim.awgn_block(modulation, db, 10_000, rng, fault, True)
+                faded.append({
+                    "modulation": modulation, "channel": "rayleigh", "fault": fault,
+                    "points": sim.run(block, range(0, 13, 3)),
+                })
+
     write("checker.json", {
+        "rayleigh": rayleigh,
         "awgn": awgn, "natural": natural, "cdma": cdma, "binomial": binomial, "fisher": combined,
         "setup": {"chips": chips.tolist(), "amplitudes": amplitudes, "user": user},
     })
-    write_compact(simulated)
+    write_compact(simulated, "checker-simulated.json")
+    write_compact(faded, "checker-simulated-fading.json")
 
 
-def write_compact(simulated):
+def write_compact(simulated, name):
     import json
 
     from make_golden import OUT
 
     lines = ",\n".join(json.dumps(s, separators=(",", ":")) for s in simulated)
-    (OUT / "checker-simulated.json").write_text(f"[\n{lines}\n]\n")
-    print("wrote", OUT / "checker-simulated.json")
+    (OUT / name).write_text(f"[\n{lines}\n]\n")
+    print("wrote", OUT / name)
 
 
 if __name__ == "__main__":

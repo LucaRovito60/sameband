@@ -10,11 +10,12 @@ import {
 } from '../src/core/checker/diagnose';
 import {
   knownCauses,
-  theoryCurve,
+  theoryLaw,
   type CauseId,
   type Modulation,
   type Scenario,
 } from '../src/core/checker/scenarios';
+import { planPoint } from '../src/core/checker/plan';
 import type { LinearKind } from '../src/core/detectors';
 import {
   checkFromHash,
@@ -39,6 +40,14 @@ interface Setup {
 }
 interface Golden {
   awgn: { modulation: Modulation; ebN0Db: number; ber: number; ser: number }[];
+  rayleigh: {
+    modulation: Modulation;
+    mapping: 'gray' | 'natural';
+    ebN0Db: number;
+    ber: number;
+    ser: number;
+    spread: number;
+  }[];
   natural: { modulation: Modulation; ebN0Db: number; ber: number }[];
   cdma: (Setup & { detector: LinearKind; ebN0Db: number; ber: number })[];
   binomial: { errors: number; trials: number; p: number; lower: number; upper: number }[];
@@ -48,13 +57,17 @@ interface Golden {
 interface Simulated {
   modulation?: Modulation;
   detector?: LinearKind;
+  channel?: 'rayleigh';
   fault: CauseId | null;
   points: [number, number, number][];
 }
 const load = (name: string) =>
   JSON.parse(readFileSync(new URL(`./golden/${name}`, import.meta.url), 'utf8'));
 const golden: Golden = load('checker.json');
-const simulated: Simulated[] = load('checker-simulated.json');
+const simulated: Simulated[] = [
+  ...load('checker-simulated.json'),
+  ...load('checker-simulated-fading.json'),
+];
 
 const relative = (a: number, b: number) => Math.abs(a / b - 1);
 const unitNorm = (chips: number[][]): Matrix =>
@@ -71,8 +84,8 @@ describe('against the Python reference', () => {
   it('bit and symbol error rates of BPSK, QPSK and 16-QAM', () => {
     for (const c of golden.awgn) {
       const scenario: Scenario = { kind: c.modulation };
-      const theory = theoryCurve(scenario);
-      expect(relative(theory(c.ebN0Db), c.ber)).toBeLessThan(1e-9);
+      const theory = theoryLaw(scenario);
+      expect(relative(theory.curve(c.ebN0Db), c.ber)).toBeLessThan(1e-9);
       const symbols = knownCauses(scenario, theory).find((x) => x.id === 'symbol-errors');
       if (symbols) expect(relative(symbols.curve(c.ebN0Db), c.ser)).toBeLessThan(1e-9);
     }
@@ -81,16 +94,30 @@ describe('against the Python reference', () => {
   it('QPSK and 16-QAM with natural binary mapping', () => {
     for (const c of golden.natural) {
       const scenario: Scenario = { kind: c.modulation };
-      const cause = knownCauses(scenario, theoryCurve(scenario)).find(
+      const cause = knownCauses(scenario, theoryLaw(scenario)).find(
         (x) => x.id === 'natural-mapping',
       )!;
       expect(relative(cause.curve(c.ebN0Db), c.ber)).toBeLessThan(1e-9);
     }
   });
 
+  it('Rayleigh fading: bit and symbol error rates, and how much the counts vary', () => {
+    for (const c of golden.rayleigh) {
+      const scenario: Scenario = { kind: c.modulation, channel: 'rayleigh' };
+      const theory = theoryLaw(scenario);
+      const causes = knownCauses(scenario, theory);
+      const law = c.mapping === 'gray' ? theory : causes.find((x) => x.id === 'natural-mapping')!;
+      expect(relative(law.curve(c.ebN0Db), c.ber)).toBeLessThan(1e-9);
+      if (c.modulation === 'bpsk') continue;
+      expect(relative(law.spread!(c.ebN0Db), c.spread)).toBeLessThan(1e-9);
+      const symbols = causes.find((x) => x.id === 'symbol-errors')!;
+      expect(relative(symbols.curve(c.ebN0Db), c.ser)).toBeLessThan(1e-9);
+    }
+  });
+
   it('CDMA with pasted codes, any user, three detectors', () => {
     for (const c of golden.cdma) {
-      expect(relative(theoryCurve(cdma(c, c.detector))(c.ebN0Db), c.ber)).toBeLessThan(1e-9);
+      expect(relative(theoryLaw(cdma(c, c.detector)).curve(c.ebN0Db), c.ber)).toBeLessThan(1e-9);
     }
   });
 
@@ -111,7 +138,7 @@ describe('against the Python reference', () => {
 
 /** Which causes give the same curve, so that no data can separate them. */
 function sameCurve(scenario: Scenario, id: CauseId): CauseId[] {
-  const causes = knownCauses(scenario, theoryCurve(scenario));
+  const causes = knownCauses(scenario, theoryLaw(scenario));
   const target = causes.find((c) => c.id === id)!;
   return causes
     .filter((c) => [0, 4, 8].every((db) => relative(c.curve(db), target.curve(db)) < 1e-9))
@@ -121,7 +148,7 @@ function sameCurve(scenario: Scenario, id: CauseId): CauseId[] {
 describe('curves from the separate Python simulator', () => {
   const groups = new Map<string, Simulated[]>();
   for (const s of simulated) {
-    const name = `${s.modulation ?? `CDMA ${s.detector}`}, ${s.fault ?? 'correct'}`;
+    const name = `${s.modulation ?? `CDMA ${s.detector}`}${s.channel ? ' with fading' : ''}, ${s.fault ?? 'correct'}`;
     groups.set(name, [...(groups.get(name) ?? []), s]);
   }
   for (const [name, runs] of groups) {
@@ -129,9 +156,9 @@ describe('curves from the separate Python simulator', () => {
       let kept = 0;
       let detected = 0;
       let exact = 0;
-      for (const { modulation, detector, fault, points } of runs) {
+      for (const { modulation, channel, detector, fault, points } of runs) {
         const scenario: Scenario = modulation
-          ? { kind: modulation }
+          ? { kind: modulation, channel }
           : cdma(golden.setup, detector!);
         const result = diagnose(
           points.map(([ebN0Db, errors, bits]) => ({ ebN0Db, errors, bits })),
@@ -238,11 +265,11 @@ describe('false alarms on correct simulations', () => {
   cases.forEach(([name, kind, grid, stop, block], index) => {
     it(`${name}: at most ${100 * FALSE_ALARM}%`, () => {
       const rng = new Rng(2026, 50 + index);
-      const theory = theoryCurve({ kind });
+      const theory = theoryLaw({ kind });
       let alarms = 0;
       for (let run = 0; run < RUNS; run++) {
         const points = simulate(rng, kind, grid, stop, block);
-        const tails = points.map((p) => binomialTails(p.errors, p.bits, theory(p.ebN0Db)));
+        const tails = points.map((p) => binomialTails(p.errors, p.bits, theory.curve(p.ebN0Db)));
         if (curvePValue(tails) < FALSE_ALARM) alarms++;
       }
       console.log(`${name}: ${alarms} false alarms in ${RUNS}`);
@@ -254,9 +281,7 @@ describe('false alarms on correct simulations', () => {
 it('natural mapping is dropped at most 1% of the times when it is the truth', () => {
   const rng = new Rng(2026, 61);
   const scenario: Scenario = { kind: 'qpsk' };
-  const cause = knownCauses(scenario, theoryCurve(scenario)).find(
-    (c) => c.id === 'natural-mapping',
-  )!;
+  const cause = knownCauses(scenario, theoryLaw(scenario)).find((c) => c.id === 'natural-mapping')!;
   const RUNS = 3000;
   let dropped = 0;
   let naive = 0;
@@ -275,11 +300,90 @@ it('natural mapping is dropped at most 1% of the times when it is the truth', ()
       }
       return { ebN0Db, errors, bits: 2 * symbols };
     });
-    if (curvePValue(tailsAgainst(points, cause.curve, cause.spread)) < FALSE_ALARM) dropped++;
-    if (curvePValue(tailsAgainst(points, cause.curve)) < FALSE_ALARM) naive++;
+    if (curvePValue(tailsAgainst(points, cause)) < FALSE_ALARM) dropped++;
+    if (curvePValue(tailsAgainst(points, { curve: cause.curve })) < FALSE_ALARM) naive++;
   }
   console.log(`natural mapping dropped ${dropped} times in ${RUNS}, ${naive} without correction`);
   expect(wilsonInterval(dropped, RUNS, Z_9999).low).toBeLessThan(FALSE_ALARM);
+});
+
+/** Errors of one QPSK or 16-QAM symbol whose Eb/N0 is drawn for Rayleigh fading. */
+function fadedErrors(rng: Rng, kind: 'qpsk' | 'qam16', ebN0Db: number): number {
+  const gain = (rng.gaussian() ** 2 + rng.gaussian() ** 2) / 2;
+  const ebN0 = gain * 10 ** (ebN0Db / 10);
+  if (kind === 'qam16') return qam16Errors(rng, Math.sqrt(10 / (8 * ebN0)));
+  const sigma = Math.sqrt(1 / (2 * ebN0));
+  return Number(1 + sigma * rng.gaussian() < 0) + Number(1 + sigma * rng.gaussian() < 0);
+}
+
+describe('false alarms on correct simulations with Rayleigh fading', () => {
+  const RUNS = 3000;
+  const cases: ['qpsk' | 'qam16', number[], number, number][] = [
+    ['qpsk', [0, 5, 10, 15], 2000, 0],
+    ['qam16', [0, 5, 10, 15], 2000, 0],
+    ['qpsk', [0, 5, 10, 15], 100, 30],
+    ['qam16', [0, 5, 10, 15], 100, 30],
+    ['qam16', [20, 25, 30], 2000, 10],
+  ];
+  cases.forEach(([kind, grid, block, target], index) => {
+    const name = `${kind} from ${grid[0]} to ${grid.at(-1)} dB, ${target ? `stop after the block of ${block} with error ${target}` : `${block} bits`}`;
+    it(`${name}: at most ${100 * FALSE_ALARM}%`, () => {
+      const rng = new Rng(2026, 70 + index);
+      const law = theoryLaw({ kind, channel: 'rayleigh' });
+      const bitsPerSymbol = kind === 'qpsk' ? 2 : 4;
+      let alarms = 0;
+      let naive = 0;
+      for (let run = 0; run < RUNS; run++) {
+        const points = grid.map((ebN0Db): Point => {
+          let errors = 0;
+          let bits = 0;
+          do {
+            for (let i = 0; i < block; i += bitsPerSymbol) errors += fadedErrors(rng, kind, ebN0Db);
+            bits += block;
+          } while (errors < target);
+          return { ebN0Db, errors, bits };
+        });
+        if (curvePValue(tailsAgainst(points, law)) < FALSE_ALARM) alarms++;
+        if (curvePValue(tailsAgainst(points, { curve: law.curve })) < FALSE_ALARM) naive++;
+      }
+      console.log(`${name}: ${alarms} false alarms in ${RUNS}, ${naive} without correction`);
+      expect(wilsonInterval(alarms, RUNS, Z_9999).low).toBeLessThan(FALSE_ALARM);
+    });
+  });
+});
+
+describe('planner', () => {
+  const cases: [Scenario, number, number][] = [
+    [{ kind: 'qpsk' }, 4, 0.2],
+    [{ kind: 'qpsk' }, 4, 0.5],
+    [{ kind: 'qpsk', channel: 'rayleigh' }, 10, 0.2],
+    [{ kind: 'qam16', channel: 'rayleigh' }, 10, 0.2],
+  ];
+  cases.forEach(([scenario, ebN0Db, precision], index) => {
+    it(`the bits asked for give ±${100 * precision}%, case ${index + 1}`, () => {
+      const kind = scenario.kind as 'qpsk' | 'qam16';
+      const faded = scenario.kind !== 'cdma' && scenario.channel === 'rayleigh';
+      const { bits, rate } = planPoint(theoryLaw(scenario), ebN0Db, precision);
+      const rng = new Rng(2026, 80 + index);
+      const RUNS = 1500;
+      const step = faded && kind === 'qam16' ? 4 : faded ? 2 : 1;
+      const sigma = Math.sqrt(1 / (2 * 10 ** (ebN0Db / 10)));
+      let within = 0;
+      for (let run = 0; run < RUNS; run++) {
+        let errors = 0;
+        for (let i = 0; i < bits; i += step) {
+          errors += faded ? fadedErrors(rng, kind, ebN0Db) : Number(1 + sigma * rng.gaussian() < 0);
+        }
+        if (Math.abs(errors / bits / rate - 1) <= precision) within++;
+      }
+      console.log(
+        `planner ${index + 1}: ${bits} bits, ${((100 * within) / RUNS).toFixed(1)}% within`,
+      );
+      const { low, high } = wilsonInterval(within, RUNS, Z_9999);
+      expect(low).toBeLessThan(0.95);
+      expect(high).toBeGreaterThan(0.95);
+    });
+  });
 });
 
 it('the 95% interval of the offset covers the true one', () => {
@@ -367,6 +471,15 @@ describe('input, links and exports', () => {
     expect(json.verdict).toBe('incompatible');
     expect(json.scenario.codes).toHaveLength(4);
     expect(json.points).toHaveLength(5);
+  });
+
+  it('fading is checked fast enough to type', () => {
+    const data = Array.from({ length: 15 }, (_, i) => `${2 * i} 100 10000`).join('\n');
+    const start = performance.now();
+    diagnose(parsePoints(data), { kind: 'qam16', channel: 'rayleigh' });
+    const elapsed = performance.now() - start;
+    console.log(`16-QAM with fading, 15 points: ${elapsed.toFixed(0)} ms`);
+    expect(elapsed).toBeLessThan(2000);
   });
 
   it('twelve users are checked fast enough to type', () => {

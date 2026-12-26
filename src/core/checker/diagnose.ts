@@ -1,6 +1,14 @@
 import { wilsonInterval, Z_95, type Interval } from '../stats';
 import { binomialTails, combineFisher, type Tails } from './binomial';
-import { knownCauses, theoryCurve, type Cause, type Curve, type Scenario } from './scenarios';
+import {
+  knownCauses,
+  shiftLaw,
+  theoryLaw,
+  type Cause,
+  type Curve,
+  type Law,
+  type Scenario,
+} from './scenarios';
 
 /** One simulated point: what was counted, not a rate. */
 export interface Point {
@@ -79,7 +87,7 @@ export function curvePValue(tails: readonly Tails[]): number {
  * are worth fewer independent bits: both are divided by the extra variance, and
  * rounded towards agreement.
  */
-export const tailsAgainst = (points: readonly Point[], curve: Curve, spread?: Curve): Tails[] =>
+export const tailsAgainst = (points: readonly Point[], { curve, spread }: Law): Tails[] =>
   points.map(({ ebN0Db, errors, bits }) => {
     const p = safeRate(curve(ebN0Db));
     const factor = spread ? spread(ebN0Db) : 1;
@@ -91,13 +99,19 @@ export const tailsAgainst = (points: readonly Point[], curve: Curve, spread?: Cu
     };
   });
 
-/** Minus twice the log-likelihood ratio between the measured rates and a curve. */
-function deviance(points: readonly Point[], curve: Curve): number {
+/**
+ * Minus twice the log-likelihood ratio between the measured rates and a curve,
+ * each point divided by the extra variance of its count.
+ */
+function deviance(points: readonly Point[], { curve, spread }: Law): number {
   let sum = 0;
   for (const { ebN0Db, errors, bits } of points) {
     const p = safeRate(curve(ebN0Db));
-    if (errors > 0) sum += errors * Math.log(errors / (bits * p));
-    if (errors < bits) sum += (bits - errors) * Math.log((bits - errors) / (bits * (1 - p)));
+    const weight = 1 / Math.max(1, spread?.(ebN0Db) ?? 1);
+    if (errors > 0) sum += weight * errors * Math.log(errors / (bits * p));
+    if (errors < bits) {
+      sum += weight * (bits - errors) * Math.log((bits - errors) / (bits * (1 - p)));
+    }
   }
   return 2 * sum;
 }
@@ -107,8 +121,8 @@ const GRID_DB = 0.25;
 const CHI2_95 = 3.841;
 
 /** Maximum-likelihood offset with its 95% likelihood interval. */
-function estimateOffset(points: readonly Point[], theory: Curve): Offset | null {
-  const cost = (shift: number) => deviance(points, (db) => theory(db - shift));
+function estimateOffset(points: readonly Point[], theory: Law): Offset | null {
+  const cost = (shift: number) => deviance(points, shiftLaw(theory, shift));
   const steps = MAX_OFFSET_DB / GRID_DB;
   let start = 0;
   let least = cost(0);
@@ -146,24 +160,25 @@ function estimateOffset(points: readonly Point[], theory: Curve): Offset | null 
   const low = edge(-1);
   const high = edge(1);
   if (low === null || high === null) return null;
-  const p = curvePValue(tailsAgainst(points, (e) => theory(e - db)));
+  const p = curvePValue(tailsAgainst(points, shiftLaw(theory, db)));
   return { db, low, high, p, fits: p >= FALSE_ALARM };
 }
 
 export function diagnose(points: readonly Point[], scenario: Scenario): Diagnosis {
   if (points.length === 0) throw new RangeError('There are no points to check');
-  const theory = theoryCurve(scenario);
+  const theory = theoryLaw(scenario);
   const tails = tailsAgainst(points, theory);
   const p = curvePValue(tails);
   const checked = points.map((point, i): CheckedPoint => {
     const alone = twoSided(tails[i]);
     // The same correction as in the curve: a rejected point always rejects the curve.
     const rejected = 2 * points.length * alone < FALSE_ALARM;
+    const factor = Math.max(1, theory.spread?.(point.ebN0Db) ?? 1);
     return {
       ...point,
       rate: point.errors / point.bits,
-      interval: wilsonInterval(point.errors, point.bits, Z_95),
-      expected: theory(point.ebN0Db),
+      interval: wilsonInterval(point.errors / factor, point.bits / factor, Z_95),
+      expected: theory.curve(point.ebN0Db),
       p: alone,
       verdict: rejected ? 'incompatible' : point.errors < FEW_ERRORS ? 'few-errors' : 'compatible',
     };
@@ -176,9 +191,9 @@ export function diagnose(points: readonly Point[], scenario: Scenario): Diagnosi
     points: checked,
     offset,
     causes: knownCauses(scenario, theory).map((cause) => {
-      const causeP = curvePValue(tailsAgainst(points, cause.curve, cause.spread));
+      const causeP = curvePValue(tailsAgainst(points, cause));
       return { ...cause, p: causeP, compatible: causeP >= FALSE_ALARM };
     }),
-    theory,
+    theory: theory.curve,
   };
 }

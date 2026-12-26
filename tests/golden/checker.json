@@ -1,4 +1,246 @@
 {
+ "rayleigh": [
+  {
+   "modulation": "bpsk",
+   "mapping": "gray",
+   "ebN0Db": -10,
+   "ber": 0.34924432771113817,
+   "ser": 0.34924432771113817,
+   "spread": 0.9999999999999999
+  },
+  {
+   "modulation": "bpsk",
+   "mapping": "gray",
+   "ebN0Db": 0,
+   "ber": 0.14644660940673443,
+   "ser": 0.14644660940673443,
+   "spread": 1.0000000000000002
+  },
+  {
+   "modulation": "bpsk",
+   "mapping": "gray",
+   "ebN0Db": 10,
+   "ber": 0.023268705377205157,
+   "ser": 0.023268705377205157,
+   "spread": 1.0
+  },
+  {
+   "modulation": "bpsk",
+   "mapping": "gray",
+   "ebN0Db": 20,
+   "ber": 0.002481404895005575,
+   "ser": 0.002481404895005575,
+   "spread": 1.0
+  },
+  {
+   "modulation": "bpsk",
+   "mapping": "gray",
+   "ebN0Db": 35,
+   "ber": 7.903819644390601e-05,
+   "ser": 7.903819644390601e-05,
+   "spread": 1.0
+  },
+  {
+   "modulation": "bpsk",
+   "mapping": "gray",
+   "ebN0Db": 60,
+   "ber": 2.499998125001566e-07,
+   "ser": 2.499998125001566e-07,
+   "spread": 1.0
+  },
+  {
+   "modulation": "qpsk",
+   "mapping": "gray",
+   "ebN0Db": -10,
+   "ber": 0.34924432771113817,
+   "ser": 0.5711390233035695,
+   "spread": 1.0236633393933279
+  },
+  {
+   "modulation": "qpsk",
+   "mapping": "gray",
+   "ebN0Db": 0,
+   "ber": 0.14644660940673443,
+   "ser": 0.25791500341184775,
+   "spread": 1.1082528479591363
+  },
+  {
+   "modulation": "qpsk",
+   "mapping": "gray",
+   "ebN0Db": 10,
+   "ber": 0.023268705377205153,
+   "ser": 0.0421319005801325,
+   "spread": 1.1700194110712436
+  },
+  {
+   "modulation": "qpsk",
+   "mapping": "gray",
+   "ebN0Db": 20,
+   "ber": 0.0024814048950055753,
+   "ser": 0.004509996599695538,
+   "spread": 1.180448951305301
+  },
+  {
+   "modulation": "qpsk",
+   "mapping": "gray",
+   "ebN0Db": 35,
+   "ber": 7.903819644390601e-05,
+   "ser": 0.00014371394527704196,
+   "spread": 1.1816505942459652
+  },
+  {
+   "modulation": "qpsk",
+   "mapping": "gray",
+   "ebN0Db": 60,
+   "ber": 2.499998125001566e-07,
+   "ser": 4.545771107187884e-07,
+   "spread": 1.181689988816281
+  },
+  {
+   "modulation": "qpsk",
+   "mapping": "natural",
+   "ebN0Db": -10,
+   "ber": 0.3965168594480002,
+   "ser": 0.5711390233035695,
+   "spread": 1.2702525837060226
+  },
+  {
+   "modulation": "qpsk",
+   "mapping": "natural",
+   "ebN0Db": 0,
+   "ber": 0.18469169870848062,
+   "ser": 0.25791500341184775,
+   "spread": 1.5137270792755109
+  },
+  {
+   "modulation": "qpsk",
+   "mapping": "natural",
+   "ebN0Db": 10,
+   "ber": 0.030497547891529905,
+   "ser": 0.0421319005801325,
+   "spread": 1.606514809818622
+  },
+  {
+   "modulation": "qpsk",
+   "mapping": "natural",
+   "ebN0Db": 20,
+   "ber": 0.0032692941521927517,
+   "ser": 0.004509996599695538,
+   "spread": 1.6192536017596284
+  },
+  {
+   "modulation": "qpsk",
+   "mapping": "natural",
+   "ebN0Db": 35,
+   "ber": 0.00010419484705508905,
+   "ser": 0.00014371394527704196,
+   "spread": 1.6206797413259957
+  },
+  {
+   "modulation": "qpsk",
+   "mapping": "natural",
+   "ebN0Db": 60,
+   "ber": 3.295772044687101e-07,
+   "ser": 4.545771107187884e-07,
+   "spread": 1.6207263556084972
+  },
+  {
+   "modulation": "qam16",
+   "mapping": "gray",
+   "ebN0Db": -10,
+   "ber": 0.3862208581146398,
+   "ser": 0.8367556236214496,
+   "spread": 1.119991352001943
+  },
+  {
+   "modulation": "qam16",
+   "mapping": "gray",
+   "ebN0Db": 0,
+   "ber": 0.19757395798904626,
+   "ser": 0.5491326289820534,
+   "spread": 1.2011191725971626
+  },
+  {
+   "modulation": "qam16",
+   "mapping": "gray",
+   "ebN0Db": 10,
+   "ber": 0.04237097119324669,
+   "ser": 0.1346362720368743,
+   "spread": 1.377956781439218
+  },
+  {
+   "modulation": "qam16",
+   "mapping": "gray",
+   "ebN0Db": 20,
+   "ber": 0.004885448605398506,
+   "ser": 0.015870337623360264,
+   "spread": 1.4318272792558846
+  },
+  {
+   "modulation": "qam16",
+   "mapping": "gray",
+   "ebN0Db": 35,
+   "ber": 0.00015714696333236062,
+   "ser": 0.0005117989156591705,
+   "spread": 1.4387692063207627
+  },
+  {
+   "modulation": "qam16",
+   "mapping": "gray",
+   "ebN0Db": 60,
+   "ber": 4.97221336552773e-07,
+   "ser": 1.6194949611293448e-06,
+   "spread": 1.4389996427801766
+  },
+  {
+   "modulation": "qam16",
+   "mapping": "natural",
+   "ebN0Db": -10,
+   "ber": 0.3778655542110516,
+   "ser": 0.8367556236214496,
+   "spread": 1.0643904184772137
+  },
+  {
+   "modulation": "qam16",
+   "mapping": "natural",
+   "ebN0Db": 0,
+   "ber": 0.22413740154806208,
+   "ser": 0.5491326289820534,
+   "spread": 1.398653370391505
+  },
+  {
+   "modulation": "qam16",
+   "mapping": "natural",
+   "ebN0Db": 10,
+   "ber": 0.05170599620281432,
+   "ser": 0.1346362720368743,
+   "spread": 1.731871344581545
+  },
+  {
+   "modulation": "qam16",
+   "mapping": "natural",
+   "ebN0Db": 20,
+   "ber": 0.006024404582722544,
+   "ser": 0.015870337623360264,
+   "spread": 1.8093264773136448
+  },
+  {
+   "modulation": "qam16",
+   "mapping": "natural",
+   "ebN0Db": 35,
+   "ber": 0.00019401191635615609,
+   "ser": 0.0005117989156591705,
+   "spread": 1.8189183750314513
+  },
+  {
+   "modulation": "qam16",
+   "mapping": "natural",
+   "ebN0Db": 60,
+   "ber": 6.138877201644987e-07,
+   "ser": 1.6194949611293448e-06,
+   "spread": 1.8192354275664873
+  }
+ ],
  "awgn": [
   {
    "modulation": "bpsk",

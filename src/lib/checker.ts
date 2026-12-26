@@ -247,6 +247,11 @@ export function describeCause(id: CauseId, scenario: Scenario): { name: string; 
         name: 'Natural binary mapping instead of Gray',
         look: 'Neighbouring points should differ in one bit. If they are numbered 00, 01, 10, 11 in order, some differ in two. This may be a choice and not a mistake.',
       };
+    case 'no-fading':
+      return {
+        name: 'No fading in the simulation',
+        look: 'The counts match white noise alone. Check that each symbol is multiplied by its random gain before the noise is added.',
+      };
     case 'per-chip':
       return {
         name: 'Eb/N0 applied to a single chip',
