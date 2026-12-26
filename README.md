@@ -4,7 +4,7 @@
 
 **CDMA you can see.** Several users transmit at the same moment on the same band. The simple receiver breaks when one of them is much stronger, and multiuser detection fixes it. SameBand shows how, in your browser, and checks every curve that has a formula against that formula.
 
-**[Open the lab](https://lucarovito60.github.io/sameband/)**
+**[Open the lab](https://lucarovito60.github.io/sameband/)** or **[check your own BER curve](https://lucarovito60.github.io/sameband/#check)**
 
 ![A radio sends CAN YOU HEAR ME NOW? As the other radios grow to 100 times its power, a simple receiver gets 17 of 20 characters wrong, while a multiuser receiver still reads every one.](docs/message.gif)
 
@@ -18,6 +18,16 @@ Four radios, one band, one moment. Both receivers get the same signal and the sa
 - Make one user 20 dB stronger and see the weak one drown: the **near-far problem**.
 - Train a small neural network in the page, in about ten seconds, and compare it with the classical detectors.
 - Share any setup as a link. The same link gives the same numbers on every machine.
+
+## Check your own BER curve
+
+"My simulated BER does not match the theory" can be bad luck or a mistake. Paste Eb/N0, errors and bits, and the [checker](https://lucarovito60.github.io/sameband/#check) tells you:
+
+- whether the counts are **compatible with the exact theory**, with at most 1% false alarms for the whole curve;
+- **how many dB** the curve is off, with a 95% interval;
+- **which known mistakes** would give the same counts: Eb/N0 used as Es/N0, a factor 2 in the noise variance, symbol errors reported as bit errors, spreading gain not accounted for.
+
+It covers BPSK, QPSK and Gray 16-QAM over AWGN, and synchronous CDMA with your own codes and amplitudes. It sees counts, not code: it narrows the search, and it says so when several mistakes fit or none does. Data stay in the browser. No fading, channel coding or OFDM.
 
 ## The detectors
 

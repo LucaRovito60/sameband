@@ -130,6 +130,55 @@ Error bars are 95% Wilson intervals [8]. With fewer than 5 errors the app shows 
 
 Random numbers come from xoshiro128** [9] with a visible seed. Logarithm and exponential are computed with basic arithmetic only, so a shared link gives the same counts in every browser.
 
+## The BER checker
+
+The [checker](https://lucarovito60.github.io/sameband/#check) takes counts `(Eb/N0, errors e, bits n)` from someone else's simulation and compares them with an exact curve `p(Eb/N0)`.
+
+**Curves.** BPSK and QPSK with Gray mapping: `Q(√(2γ))`, with `γ = Eb/N0`. 16-QAM with Gray mapping, with `a = √(0.8γ)`: `¾ Q(a) + ½ Q(3a) − ¼ Q(5a)` [13]. Symbol error rate: `1 − (1 − q)²`, where `q` is the error probability on one axis, `Q(√(2γ))` for QPSK and `1.5 Q(a)` for 16-QAM. CDMA: the formulas above, with the codes, amplitudes and user given. The Python reference finds the same 16-QAM values in another way, by adding the probabilities of all decision regions.
+
+**One point.** If the simulation is right, `e` is binomial with parameters `n` and `p`. The p-value is twice the smaller of `P(X ≤ e)` and `P(X ≥ e)`, computed exactly [12].
+
+**The whole curve.** Two tests, each with half of the risk:
+
+1. the smallest p-value among the `m` points, times `m`: it finds one point that is far off;
+2. Fisher's combination [14] of the one-sided p-values, once per side: it finds a small deviation in the same direction everywhere.
+
+The p-value of the curve is twice the smaller of the two, and the curve is rejected below 1%. Each step can only overstate the p-value, so with independent bits and a fixed `n` the false alarms are at most 1%.
+
+**Stopping after a number of errors.** Many simulators fix `e` and let `n` vary. The probability of needing at most `n` bits for `e` errors is the probability of at least `e` errors in `n` bits, so the upper tail is the same number. The probability of needing at least `n` bits is `P(X_{n−1} ≤ e − 1)`, which is smaller than the binomial `P(X_n ≤ e)`. So the binomial test remains valid. Simulators that work in blocks go a little past the target: this case is measured, not proved.
+
+**16-QAM.** The two bits on one axis share the same noise, so their errors are not independent. From the exact probabilities, the variance of the count is below the binomial one above about −6 dB (0.87 of it at 0 dB), which makes the test cautious, and up to 1.09 times larger at −10 dB.
+
+**Measured false alarms**, on 3,000 correct curves per row, simulated symbol by symbol:
+
+| Case                                                         | False alarms |
+| ------------------------------------------------------------ | ------------ |
+| QPSK, fixed number of bits                                   | 16 (0.5%)    |
+| QPSK, stop at the 30th error                                 | 20 (0.7%)    |
+| QPSK, stop after the block of 100 bits with the 30th error   | 15 (0.5%)    |
+| QPSK, same with blocks of 300 bits                           | 18 (0.6%)    |
+| 16-QAM, fixed number of bits                                 | 19 (0.6%)    |
+| 16-QAM, stop after the block of 100 bits with the 30th error | 17 (0.6%)    |
+| 16-QAM between −10 and −8 dB, fixed number of bits           | 26 (0.9%)    |
+
+With another seed the last row gave 33 (1.1%).
+
+**Offset.** The curve is moved by `δ` dB until the likelihood of the counts is largest. The 95% interval holds the values of `δ` whose log-likelihood ratio stays below 3.84 / 2. It covered the true value in 288 of 300 correct curves. The checker says "compatible" only when this interval lies within ±1 dB; otherwise the check is called weak.
+
+**Known mistakes.** Each one is an exact curve, tested like the theory. All those with p ≥ 1% are shown, so the true one is dropped at most once in 100 times.
+
+| Mistake                              | Effect on the curve                  |
+| ------------------------------------ | ------------------------------------ |
+| Eb/N0 used as Es/N0                  | worse by `10 log₁₀(bits per symbol)` |
+| Noise variance times or over 2       | worse or better by 3.01 dB           |
+| Symbol errors reported as bit errors | symbol error rate in place of BER    |
+| Eb/N0 applied to a single chip       | better by `10 log₁₀ N`               |
+| Noise scaled for chips of power 1    | worse by `10 log₁₀ N`                |
+
+With MMSE, the wrong noise level is assumed to reach the detector too. The tests switch on each mistake in a separate Python simulator (`reference/link_simulator.py`) that contains no error-rate formula. Some mistakes give identical curves, such as the first two for QPSK: the checker shows both.
+
+**Example.** QPSK at 0 dB, 3,272 errors in 20,000 bits: 16.4%, against 7.9% in theory. With 3.01 dB less, `Q(√(2 · 0.5)) = Q(1) = 15.9%`, which is compatible.
+
 ## Neural network
 
 A multilayer perceptron with two hidden layers of 32 tanh neurons and one output per user. The inputs are the matched-filter outputs, scaled to unit power. It is trained with binary cross-entropy and Adam [10] on 4,000 batches of 256 fresh simulated intervals, each at a random Eb/N0 between 0 and 10 dB. It sees the transmitted bits during training, but never the codes, the amplitudes or the noise level.

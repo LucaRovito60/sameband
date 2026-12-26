@@ -194,6 +194,7 @@
     <a class="button primary" href={toHash(SCENES[0])}>See how it works, in eight steps</a>
     <button onclick={onshare}>{copied ? 'Link copied' : 'Copy link to this message'}</button>
     <a class="button" href="#lab">Open the free lab</a>
+    <a class="button" href="#check">Check your own BER curve</a>
   </div>
   <p class="soft">
     This is CDMA, the idea behind GPS and 3G phones. Nothing here is a recording: every character is

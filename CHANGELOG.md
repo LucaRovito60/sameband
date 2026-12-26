@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- BER checker: paste Eb/N0, errors and bits from your own simulation (BPSK, QPSK, 16-QAM, or synchronous CDMA with your codes) and get a statistical verdict, the offset in dB and the known mistakes compatible with the counts. Links, CSV and JSON.
 - Opening page: a message sent by the weak user, read by a simple and by a multiuser receiver. Text and loudness can be changed and shared as a link.
 - On phones, the error rates also appear next to the controls.
 

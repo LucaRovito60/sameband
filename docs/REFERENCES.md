@@ -13,6 +13,9 @@ Checked on 26 December 2026. **Record** means that authors, title, venue and pag
 9. D. Blackman, S. Vigna, "Scrambled linear pseudorandom number generators", [arXiv:1805.01407](https://arxiv.org/abs/1805.01407). The xoshiro family of generators. Abstract.
 10. D. P. Kingma, J. Ba, "Adam: a method for stochastic optimization", [arXiv:1412.6980](https://arxiv.org/abs/1412.6980). Record.
 11. N. Shlezinger, R. Fu, Y. C. Eldar, "DeepSIC: deep soft interference cancellation for multiuser MIMO detection", _IEEE Transactions on Wireless Communications_ 20(2), 2021, pp. 1349–1362. [arXiv:2002.03214](https://arxiv.org/abs/2002.03214). Record.
+12. C. Loader, "Fast and accurate computation of binomial probabilities", 2000. [Copy at the R project](https://r-project.org/doc/reports/CLoader-dbinom-2002.pdf). The saddle-point form used for binomial probabilities. Abstract.
+13. K. Cho, D. Yoon, "On the general BER expression of one- and two-dimensional amplitude modulations", _IEEE Transactions on Communications_ 50(7), 2002, pp. 1074–1080. Exact bit error rate of Gray-mapped QAM. Abstract. The 16-QAM formula used here is verified against a sum over decision regions, not taken from the paper.
+14. R. A. Fisher, _Statistical Methods for Research Workers_, Oliver and Boyd, 1925. Combination of independent p-values. Record; the method was checked against secondary sources.
 
 ## Further reading
 

@@ -1,9 +1,11 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import Checker from './components/Checker.svelte';
   import Controls from './components/Controls.svelte';
   import Home from './components/Home.svelte';
   import Readout from './components/Readout.svelte';
   import Views from './components/Views.svelte';
+  import { checkFromHash, type CheckInput } from './lib/checker';
   import { DETECTORS } from './lib/detectors';
   import { Lab } from './lib/lab.svelte';
   import { fromHash, homeFromHash, homeToHash, toHash, type HomeState } from './lib/url';
@@ -14,6 +16,9 @@
   const lab = new Lab();
   let scene = $state.raw<Scene | null>(SCENES[0]);
   let home = $state.raw<HomeState | null>(homeFromHash(location.hash));
+  /** The BER checker, when it is open: what its link asks for, and the link to what it shows now. */
+  let check = $state.raw<Partial<CheckInput> | null>(checkFromHash(location.hash));
+  let checkHash = $state('#check');
   /** The opening plays only for a plain visit, not for a shared setup. */
   const opening = homeFromHash(location.hash) !== null && !location.hash.includes('&');
   let opened = $state(false);
@@ -27,7 +32,9 @@
   function load() {
     const wasHome = home !== null;
     home = homeFromHash(location.hash);
-    if (home) {
+    check = checkFromHash(location.hash);
+    if (home || check) {
+      if (wasHome && check) opened = true;
       lab.stopSweep();
       return;
     }
@@ -56,7 +63,7 @@
     };
   });
 
-  const hash = $derived(home ? homeToHash(home) : toHash(scene, lab.state));
+  const hash = $derived(home ? homeToHash(home) : check ? checkHash : toHash(scene, lab.state));
 
   let urlTimer: ReturnType<typeof setTimeout> | undefined;
   $effect(() => {
@@ -76,14 +83,18 @@
 
 <svelte:head>
   <title
-    >{home ? 'SameBand: CDMA you can see' : `${scene ? scene.title : 'Free lab'} | SameBand`}</title
+    >{home
+      ? 'SameBand: CDMA you can see'
+      : check
+        ? 'Is your BER curve right? | SameBand'
+        : `${scene ? scene.title : 'Free lab'} | SameBand`}</title
   >
 </svelte:head>
 
 <header>
   <div>
     <p class="brand"><a href="#home">SameBand</a></p>
-    {#if !home}
+    {#if !home && !check}
       <p>Several users, one band, the same moment. See how a receiver tells them apart.</p>
     {/if}
   </div>
@@ -94,7 +105,7 @@
           <a
             href={toHash(s)}
             title={s.title}
-            aria-current={!home && s === scene ? 'page' : undefined}
+            aria-current={!home && !check && s === scene ? 'page' : undefined}
           >
             <span class="visually-hidden">Scene </span>{i + 1}<span class="visually-hidden">
               : {s.title}
@@ -103,7 +114,12 @@
         </li>
       {/each}
     </ol>
-    <a class="lab-link" href="#lab" aria-current={home || scene ? undefined : 'page'}>Free lab</a>
+    <a class="lab-link" href="#lab" aria-current={home || check || scene ? undefined : 'page'}>
+      Free lab
+    </a>
+    <a class="lab-link" href="#check" aria-current={check ? 'page' : undefined}>
+      Check a BER curve
+    </a>
   </nav>
 </header>
 
@@ -115,6 +131,10 @@
     onshare={copyLink}
     onchange={(next) => (home = next)}
   />
+{:else if check}
+  {#key check}
+    <Checker initial={check} {copied} onshare={copyLink} onchange={(next) => (checkHash = next)} />
+  {/key}
 {:else}
   <main>
     <section class="panel side" aria-label={scene ? 'Scene' : 'Controls'}>
