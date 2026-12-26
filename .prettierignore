@@ -1,0 +1,9 @@
+_claude/
+.claude/
+.venv/
+dist/
+coverage/
+node_modules/
+package-lock.json
+CLAUDE.md
+tests/golden/

@@ -1,0 +1,40 @@
+{
+  "name": "sameband",
+  "private": true,
+  "version": "0.0.0",
+  "description": "An interactive CDMA multiuser detection lab that runs in the browser, checked against theory.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "golden": "PATH=\"$PWD/.venv/bin:$PATH\" python3 reference/make_golden.py",
+    "reference": "PATH=\"$PWD/.venv/bin:$PATH\" python3 reference/mud_reference.py"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "eslint-plugin-svelte": "^3.24.1",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "prettier-plugin-svelte": "^4.2.0",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "uplot": "^1.6.32"
+  }
+}
