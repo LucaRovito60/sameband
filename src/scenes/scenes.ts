@@ -2,8 +2,16 @@ import { NEAR_FAR } from '../lib/presets';
 import { DEFAULT_STATE, type LabState } from '../lib/state';
 import type { SweepKind } from '../workers/sweep';
 
-export type View = 'signals' | 'spectrum' | 'constellations' | 'correlation' | 'errors' | 'network';
-export type Control = 'users' | 'ebN0' | 'codes' | 'power' | 'seed';
+export type View =
+  | 'signals'
+  | 'spectrum'
+  | 'constellations'
+  | 'correlation'
+  | 'errors'
+  | 'network'
+  | 'jammer'
+  | 'delays';
+export type Control = 'users' | 'ebN0' | 'codes' | 'power' | 'seed' | 'jammer' | 'delay';
 
 /** A guided scene is data: a setup, the text beside it, and which parts of the lab it shows. */
 export interface Scene {
@@ -99,6 +107,47 @@ export const SCENES: readonly Scene[] = [
     controls: ['power', 'ebN0'],
     views: ['network', 'errors'],
     detectors: ['mf', 'mmse', 'ml', 'nn'],
+  },
+  {
+    id: 'jammer',
+    title: 'A jammer on the band',
+    state: {
+      family: 'random',
+      nChips: 63,
+      amplitudesDb: [0],
+      seed: 1,
+      ebN0Db: 7,
+      jammerDb: 10,
+      jammerFrequency: 11,
+    },
+    text: [
+      'Why spread a signal at all? Here user 1 is alone, but someone transmits a pure tone in the middle of the band, with ten times its power. Without spreading, a tone like this on the carrier leaves user 1 close to a coin flip: 43% of the bits are wrong.',
+      'The receiver multiplies what it hears by the code. That gathers user 1 back into a narrow peak and, in the same move, scatters the jammer over the whole band. With 63 chips the balance shifts by about 63 times, 18 dB, and the errors drop to under 2%.',
+    ],
+    task: 'Move the jammer across the band. The gain changes, because this code does not fill every frequency equally: 18 dB is the average.',
+    controls: ['jammer', 'ebN0'],
+    views: ['jammer', 'errors'],
+    detectors: ['mf'],
+  },
+  {
+    id: 'delays',
+    title: 'Out of step',
+    state: {
+      family: 'walsh',
+      nChips: 32,
+      amplitudesDb: [0, 0],
+      seed: 1,
+      ebN0Db: 7,
+      delayChips: 0,
+    },
+    text: [
+      'Orthogonal codes looked perfect in scene 2, but there every user was exactly in step. Real transmitters sit at different distances, and their bits arrive at different times.',
+      'Delay user 2 by one chip and these two Walsh codes become the same pattern: all of user 2 lands on user 1, and errors go from 1 in 1,300 to almost 1 in 4. Two chips late, they are orthogonal again.',
+    ],
+    task: 'Set the delay to 1, then switch to Gold codes. They are never perfect, but no pair of them, at any delay, leaks more than 55%.',
+    controls: ['delay', 'codes', 'power', 'ebN0'],
+    views: ['delays', 'errors'],
+    detectors: ['mf', 'decorrelator'],
   },
 ];
 

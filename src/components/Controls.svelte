@@ -4,7 +4,14 @@
   import { formatDb } from '../lib/format';
   import type { Lab } from '../lib/lab.svelte';
   import type { Control } from '../scenes/scenes';
-  import { AMPLITUDE_RANGE, CODE_LENGTHS, DEFAULT_STATE, EBN0_RANGE, MAX_SEED } from '../lib/state';
+  import {
+    AMPLITUDE_RANGE,
+    CODE_LENGTHS,
+    DEFAULT_STATE,
+    EBN0_RANGE,
+    JAMMER_RANGE,
+    MAX_SEED,
+  } from '../lib/state';
 
   interface Props {
     lab: Lab;
@@ -62,6 +69,50 @@
         {...EBN0_RANGE}
         value={lab.state.ebN0Db}
         oninput={(e) => lab.update({ ebN0Db: e.currentTarget.valueAsNumber })}
+      />
+    </div>
+  {/if}
+  {#if only.includes('jammer') && lab.state.jammerDb !== undefined}
+    <div class="field">
+      <label for="jammer">
+        Jammer power, relative to user 1 <output>{formatDb(lab.state.jammerDb)}</output>
+      </label>
+      <input
+        id="jammer"
+        type="range"
+        {...JAMMER_RANGE}
+        value={lab.state.jammerDb}
+        aria-valuetext={formatDb(lab.state.jammerDb)}
+        oninput={(e) => lab.update({ jammerDb: e.currentTarget.valueAsNumber })}
+      />
+    </div>
+    <div class="field">
+      <label for="jammer-frequency">
+        Jammer frequency <output>{lab.state.jammerFrequency}/T</output>
+      </label>
+      <input
+        id="jammer-frequency"
+        type="range"
+        min="0"
+        max={Math.floor(lab.state.nChips / 2)}
+        value={lab.state.jammerFrequency}
+        oninput={(e) => lab.update({ jammerFrequency: e.currentTarget.valueAsNumber })}
+      />
+    </div>
+  {/if}
+  {#if only.includes('delay') && lab.state.delayChips !== undefined}
+    <div class="field">
+      <label for="delay">
+        Delay of user 2
+        <output>{lab.state.delayChips} {lab.state.delayChips === 1 ? 'chip' : 'chips'}</output>
+      </label>
+      <input
+        id="delay"
+        type="range"
+        min="0"
+        max={lab.state.nChips - 1}
+        value={lab.state.delayChips}
+        oninput={(e) => lab.update({ delayChips: e.currentTarget.valueAsNumber })}
       />
     </div>
   {/if}

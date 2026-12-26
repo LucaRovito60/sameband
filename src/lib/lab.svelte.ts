@@ -23,8 +23,9 @@ export class Lab {
   hidden = $state.raw<ReadonlySet<SweepKind>>(new Set());
 
   linkConfig = $derived.by((): LinkConfig => {
-    const { family, nChips, amplitudesDb, seed } = this.state;
-    return { family, nChips, amplitudesDb, seed };
+    const link: LinkConfig & { ebN0Db?: number } = { ...this.state };
+    delete link.ebN0Db;
+    return link;
   });
   link = $derived(buildLink(this.linkConfig));
   sigma = $derived(sigmaFromEbN0Db(this.state.ebN0Db));
@@ -73,6 +74,12 @@ export class Lab {
 
   constructor() {
     this.neural.onModel = () => this.neural.evaluate(this.linkConfig, this.state.ebN0Db);
+  }
+
+  /** Replaces the whole state, including a jammer or delay the new one does not have. */
+  open(state: LabState): void {
+    this.state = normalizeState(state);
+    this.scheduleSweep();
   }
 
   update(change: Partial<LabState>): void {

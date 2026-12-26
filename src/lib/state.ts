@@ -18,6 +18,7 @@ export const CODE_LENGTHS: Record<CodeFamily, readonly number[]> = {
 
 export const EBN0_RANGE = { min: 0, max: 14, step: 0.5 };
 export const AMPLITUDE_RANGE = { min: -10, max: 30, step: 1 };
+export const JAMMER_RANGE = { min: -10, max: 20, step: 1 };
 export const MAX_SEED = 999_999;
 
 const snap = (x: number, { min, max, step }: typeof EBN0_RANGE) =>
@@ -35,7 +36,20 @@ export function normalizeState(state: LabState): LabState {
   const nChips = lengths.reduce((best, n) =>
     Math.abs(n - state.nChips) < Math.abs(best - state.nChips) ? n : best,
   );
+  const extras: Partial<LabState> = {};
+  if (state.delayChips !== undefined) {
+    extras.delayChips = snap(state.delayChips, { min: 0, max: nChips - 1, step: 1 });
+  }
+  if (state.jammerDb !== undefined) {
+    extras.jammerDb = snap(state.jammerDb, JAMMER_RANGE);
+    extras.jammerFrequency = snap(state.jammerFrequency ?? 0, {
+      min: 0,
+      max: Math.floor(nChips / 2),
+      step: 1,
+    });
+  }
   return {
+    ...extras,
     family: state.family,
     nChips,
     amplitudesDb,
@@ -43,6 +57,13 @@ export function normalizeState(state: LabState): LabState {
     ebN0Db: snap(state.ebN0Db, EBN0_RANGE),
   };
 }
+
+/** Only the scenes that have a jammer or a delay in their setup read and write these. */
+const EXTRAS = [
+  ['late', 'delayChips'],
+  ['jam', 'jammerDb'],
+  ['jamf', 'jammerFrequency'],
+] as const;
 
 /** Writes only what differs from `base`, so that links stay short. */
 export function encodeState(state: LabState, base: LabState = DEFAULT_STATE): URLSearchParams {
@@ -53,6 +74,11 @@ export function encodeState(state: LabState, base: LabState = DEFAULT_STATE): UR
   if (powers !== base.amplitudesDb.join('_')) params.set('db', powers);
   if (state.ebN0Db !== base.ebN0Db) params.set('ebn0', String(state.ebN0Db));
   if (state.seed !== base.seed) params.set('seed', String(state.seed));
+  for (const [key, field] of EXTRAS) {
+    if (base[field] !== undefined && state[field] !== base[field]) {
+      params.set(key, String(state[field]));
+    }
+  }
   return params;
 }
 
@@ -64,7 +90,13 @@ export function decodeState(params: URLSearchParams, base: LabState = DEFAULT_ST
   };
   const family = params.get('codes');
   const powers = params.get('db')?.split('_').map(Number);
+  const extras: Partial<LabState> = {};
+  for (const [key, field] of EXTRAS) {
+    const fallback = base[field];
+    if (fallback !== undefined) extras[field] = number(key, fallback);
+  }
   return normalizeState({
+    ...extras,
     family:
       family !== null && Object.hasOwn(CODE_LENGTHS, family) ? (family as CodeFamily) : base.family,
     nChips: number('n', base.nChips),

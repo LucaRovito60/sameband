@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { linearDetectorMatrix, type LinearKind } from '../src/core/detectors';
 import { buildLink } from '../src/core/link';
-import { at } from '../src/core/matrix';
+import { worstLeak } from '../src/core/delays';
+import { processingGainDb } from '../src/core/jammer';
+import { at, identity } from '../src/core/matrix';
 import { pulseSpectrum } from '../src/core/spectrum';
 import { berLinear, berSingleUser, sigmaFromEbN0Db } from '../src/core/theory';
 import { normalizeState, type LabState } from '../src/lib/state';
 import { fromHash, toHash } from '../src/lib/url';
+import { theoryPoint } from '../src/workers/theory';
 import { SCENES } from '../src/scenes/scenes';
 
 const scene = (id: string) => SCENES.find((s) => s.id === id)!;
@@ -91,4 +94,34 @@ it('spectrum: spreading keeps the energy and lowers the peak', () => {
   expect(Math.abs(narrow.area - 1)).toBeLessThan(0.01);
   expect(Math.abs(wide.area - 1)).toBeLessThan(0.01);
   expect(wide.peak).toBeLessThan(0.3);
+});
+
+describe('claims made in the jammer and delay scenes', () => {
+  const mf = (state: LabState) => theoryPoint(buildLink(state), state.ebN0Db).ber.mf!;
+
+  it('jammer: 18 dB of gain, 43% without spreading, under 2% with it', () => {
+    const { state } = scene('jammer');
+    const { s } = buildLink(state);
+    expect(processingGainDb(s.data, state.jammerFrequency!)).toBeCloseTo(18, 1);
+    expect(10 * Math.log10(63)).toBeCloseTo(18, 1);
+    const one = identity(1);
+    const unspread = berLinear(one, one, [1], sigmaFromEbN0Db(7), 0, Math.sqrt(20));
+    expect(unspread).toBeCloseTo(0.43, 2);
+    expect(mf(state)).toBeLessThan(0.02);
+    expect(mf(state)).toBeGreaterThan(0.015);
+  });
+
+  it('delays: 1 in 1,300 in step, almost 1 in 4 one chip late, orthogonal again at two', () => {
+    const { state } = scene('delays');
+    expect(1 / mf(state)).toBeCloseTo(1294, -2);
+    expect(mf({ ...state, delayChips: 1 })).toBeCloseTo(0.23, 2);
+    expect(mf({ ...state, delayChips: 2 }) / mf(state)).toBeCloseTo(1, 9);
+    expect(worstLeak(buildLink(state).s, 0, 1, 1)).toBe(1);
+  });
+
+  it('a jammer or a delay never follows the user into the free lab', () => {
+    const late = { ...scene('delays').state, delayChips: 1 };
+    expect(fromHash(toHash(null, late)).state.delayChips).toBeUndefined();
+    expect(fromHash('#lab&late=3&jam=10').state).toEqual(fromHash('#lab').state);
+  });
 });

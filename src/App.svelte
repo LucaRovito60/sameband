@@ -25,7 +25,7 @@
       ? DETECTORS.filter((d) => target.scene!.detectors.includes(d.kind))
       : DETECTORS;
     lab.hidden = new Set();
-    lab.update(target.state);
+    lab.open(target.state);
   }
 
   onMount(() => {
@@ -112,7 +112,9 @@
   <div class="views">
     <Views {lab} views={scene?.views ?? ALL_VIEWS} />
     <p class="soft">
-      Assumptions: synchronous users, BPSK, additive white Gaussian noise, and a receiver that knows
+      Assumptions: {lab.state.delayChips === undefined
+        ? 'synchronous users'
+        : 'delays of whole chips'}, BPSK, additive white Gaussian noise, and a receiver that knows
       codes, amplitudes and noise level exactly.
     </p>
   </div>
@@ -172,6 +174,19 @@
     background: var(--ink);
     border-color: var(--ink);
     color: var(--surface);
+  }
+  @media (max-width: 30rem) {
+    nav,
+    ol {
+      gap: 0.25rem;
+    }
+    nav li a {
+      min-width: 2.35rem;
+      height: 2.35rem;
+    }
+    nav .lab-link {
+      margin-top: 0.25rem;
+    }
   }
   h1 {
     font-size: 1.625rem;

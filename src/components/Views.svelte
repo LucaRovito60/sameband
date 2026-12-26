@@ -4,7 +4,9 @@
   import BerChart from './BerChart.svelte';
   import BerTable from './BerTable.svelte';
   import Constellations from './Constellations.svelte';
+  import Delays from './Delays.svelte';
   import Heatmap from './Heatmap.svelte';
+  import Jammer from './Jammer.svelte';
   import NeuralPanel from './NeuralPanel.svelte';
   import Signals from './Signals.svelte';
   import Spectrum from './Spectrum.svelte';
@@ -50,6 +52,12 @@
     {:else if view === 'spectrum'}
       <h2>The same energy on a wider band</h2>
       <Spectrum {lab} />
+    {:else if view === 'jammer'}
+      <h2>What despreading does</h2>
+      <Jammer {lab} />
+    {:else if view === 'delays'}
+      <h2>One code sliding over the other</h2>
+      <Delays {lab} />
     {:else if view === 'constellations'}
       <h2>What the detector decides on</h2>
       <Constellations {lab} />

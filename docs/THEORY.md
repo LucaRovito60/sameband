@@ -81,9 +81,46 @@ The other amplitudes do not appear: the decorrelator is near-far resistant. `[R�
 
 ## Codes
 
-- **Walsh–Hadamard**, `N` a power of two: orthogonal, `R = I`, as long as users are synchronous. The app gives out the all-ones code last, because it does not spread.
+- **Walsh–Hadamard**, `N` a power of two: orthogonal, `R = I`, as long as users are synchronous. The app gives out two codes last: all ones, which does not spread, and `+−+−…`, a square wave whose energy sits on a few lines.
 - **Gold** [7], `N = 31`, from the preferred pair `x⁵+x²+1` and `x⁵+x⁴+x³+x²+1`: 33 codes whose periodic cross-correlations take only the values −9, −1 and 7 (before dividing by 31).
 - **Random**: independent `±1` chips from a seeded generator.
+
+## Jammer and processing gain
+
+A narrowband jammer is a tone with one sample per chip, mean power `J` per chip and a phase `θ` that is uniform and new in every bit: `j_i = √(2J) cos(2π f i/N + θ)`, with `f` in cycles per bit.
+
+Before despreading, a user of amplitude `A` has power `A²/N` per chip, so the jammer-to-signal ratio is `N J/A²`. The matched filter keeps `A` for the user and turns the jammer into `√(2J) |C(f)| cos θ'`, where
+
+```
+C(f) = Σ_i s_i e^(−j2π f i/N)
+```
+
+Its mean power is `J |C(f)|²`, and the ratio improves by
+
+```
+G(f) = N / |C(f)|²
+```
+
+By Parseval's theorem `|C(f)|²` averages to 1 over the `N` frequencies `0, 1, …, N−1`: averaged over the band, the jammer power left is `J`, and the gain is the textbook `10 log10 N` dB. At a single frequency it depends on the code, and the app shows both numbers.
+
+The error probability for a user alone with the jammer is the average over the phase, computed numerically:
+
+```
+P = (1/π) ∫_0^π Q( (A + √(2J) |C(f)| cos θ) / σ ) dθ
+```
+
+**Example.** `N = 63` gives 18.0 dB. A jammer 10 dB above the user ends up 8 dB below it.
+
+## Delayed users
+
+If user k is late by `d` whole chips, the interval of user 1 contains the last `d` chips of its previous bit and the first `N − d` of the current one. The two bits are independent, so for user 1 the link is equivalent to a synchronous one where user k counts as two users, with codes that are zero outside their part. The formulas above then hold unchanged. The decorrelator built on this window is the "one-shot" one: it sees a single bit interval, and it does not exist when the pieces are linearly dependent.
+
+The largest leak of user k into user 1 is `|ρ_previous| + |ρ_current|`, the two partial correlations. With delays:
+
+- Some pairs of Walsh codes become identical (leak 100%), others stay below 7% for `N = 32`. Orthogonality in step says nothing about the other delays.
+- No pair of the 33 Gold codes, at any delay, leaks more than 17/31 = 55%. This is computed over all pairs by the test suite.
+
+Gold codes are therefore not better for every pair: they are the ones without a disastrous case.
 
 ## Simulation
 
@@ -101,4 +138,4 @@ The idea is not new: neural networks for CDMA multiuser detection were compared 
 
 ## Assumptions
 
-Synchronous users, BPSK, additive white Gaussian noise, no fading or multipath. The classical detectors know codes, amplitudes and noise level exactly. Real systems must estimate them, and lose some performance in doing so.
+Synchronous users except where delays are stated (and then whole chips), BPSK, additive white Gaussian noise, no fading or multipath. The classical detectors know codes, amplitudes and noise level exactly. Real systems must estimate them, and lose some performance in doing so.
