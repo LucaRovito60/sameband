@@ -1,0 +1,38 @@
+{
+  "bpsk awgn": {
+    "sha256": "fb9522acfb5fe19e0ec653c8ae167d52c812f535deb89619604cdfd5f7ef6b2a",
+    "output": "0 3852 50000  # measured 7.704e-02, theory 7.864960e-02\n3 1140 50000  # measured 2.280e-02, theory 2.287841e-02\n6 513 200000  # measured 2.565e-03, theory 2.388291e-03\n9 400 12300000  # measured 3.252e-05, theory 3.362723e-05\n"
+  },
+  "bpsk rayleigh": {
+    "sha256": "f7a35fa914759da88756881e1dad842aa92d7ab1325096c10ca6d5620781c147",
+    "output": "0 7316 50000  # measured 1.463e-01, theory 1.464466e-01\n3 4541 50000  # measured 9.082e-02, theory 9.191318e-02\n6 2563 50000  # measured 5.126e-02, theory 5.299888e-02\n9 1465 50000  # measured 2.930e-02, theory 2.878237e-02\n"
+  },
+  "qpsk awgn": {
+    "sha256": "2ed17c53486a9fc6560f70e734693bb7ec19cee638f8274c472b447fbb2beba0",
+    "output": "0 7885 100000  # measured 7.885e-02, theory 7.864960e-02\n3 2315 100000  # measured 2.315e-02, theory 2.287841e-02\n6 483 200000  # measured 2.415e-03, theory 2.388291e-03\n9 402 11300000  # measured 3.558e-05, theory 3.362723e-05\n"
+  },
+  "qpsk rayleigh": {
+    "sha256": "50cad051729761e959a341a11992496031c12dbd02e0df1a11f80f0830b0a820",
+    "output": "0 14713 100000  # measured 1.471e-01, theory 1.464466e-01\n3 9314 100000  # measured 9.314e-02, theory 9.191318e-02\n6 5220 100000  # measured 5.220e-02, theory 5.299888e-02\n9 2747 100000  # measured 2.747e-02, theory 2.878237e-02\n"
+  },
+  "qam16 awgn": {
+    "sha256": "1b3a799a8e07c15f64a4fb8b59e6891635cf1ce5a97d02c42c86cc722e2422df",
+    "output": "0 28076 200000  # measured 1.404e-01, theory 1.409816e-01\n3 15292 200000  # measured 7.646e-02, theory 7.745306e-02\n6 5625 200000  # measured 2.813e-02, theory 2.787133e-02\n9 907 200000  # measured 4.535e-03, theory 4.390336e-03\n"
+  },
+  "qam16 rayleigh": {
+    "sha256": "1b210b140bd79d8f4c635158c1a231d5cb07d37d8f94fa90d2892f82c9d9347d",
+    "output": "0 39565 200000  # measured 1.978e-01, theory 1.975740e-01\n3 27576 200000  # measured 1.379e-01, theory 1.379186e-01\n6 17646 200000  # measured 8.823e-02, theory 8.784387e-02\n9 10343 200000  # measured 5.171e-02, theory 5.143144e-02\n"
+  },
+  "cdma mf": {
+    "sha256": "4d394ef3e3987ea3297f0c975ec98b7d9584b11e088ae0f28a8ea7cd721d30a6",
+    "output": "0 23688 50000  # measured 4.738e-01, theory 4.722734e-01\n3 24474 50000  # measured 4.895e-01, theory 4.852591e-01\n6 24658 50000  # measured 4.932e-01, theory 4.943421e-01\n9 24920 50000  # measured 4.984e-01, theory 4.989512e-01\n"
+  },
+  "cdma decorrelator": {
+    "sha256": "b860acf3405e852c4019ba7fec732031561493ace39f13e9e15e67e4d390604b",
+    "output": "0 6244 50000  # measured 1.249e-01, theory 1.273537e-01\n3 2709 50000  # measured 5.418e-02, theory 5.382287e-02\n6 558 50000  # measured 1.116e-02, theory 1.152566e-02\n9 416 650000  # measured 6.400e-04, theory 6.634236e-04\n"
+  },
+  "cdma mmse": {
+    "sha256": "329094e14d83fae475fa925007f74f85ac289fef8872241d2ea22d74d4689f75",
+    "output": "0 6151 50000  # measured 1.230e-01, theory 1.254763e-01\n3 2664 50000  # measured 5.328e-02, theory 5.310735e-02\n6 564 50000  # measured 1.128e-02, theory 1.138403e-02\n9 411 650000  # measured 6.323e-04, theory 6.556967e-04\n"
+  }
+}

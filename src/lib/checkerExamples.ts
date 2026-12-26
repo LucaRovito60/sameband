@@ -1,6 +1,6 @@
 import type { Example } from './checker';
 
-/** Counts produced by reference/link_simulator.py, three of the four with a mistake switched on. */
+/** Counts produced by reference/link_simulator.py, with a mistake switched on where the name says so. */
 export const EXAMPLES: Example[] = [
   {
     name: 'QPSK, 3 dB off',
@@ -21,6 +21,14 @@ export const EXAMPLES: Example[] = [
     input: {
       kind: 'qam16',
       data: '0 4780 10000\n2 3494 10000\n4 2225 10000\n6 1048 10000\n8 375 10000\n10 234 30000',
+    },
+  },
+  {
+    name: '16-QAM with fading, correct',
+    input: {
+      kind: 'qam16',
+      channel: 'rayleigh',
+      data: '0 7850 40000\n3 5564 40000\n6 3645 40000\n9 1960 40000\n12 1115 40000',
     },
   },
   {

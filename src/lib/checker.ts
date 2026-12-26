@@ -6,6 +6,8 @@ import { fromRows } from '../core/matrix';
 /** What is written in the form, as text: it may not be valid yet. */
 export interface CheckInput {
   kind: Modulation | 'cdma';
+  /** Ignored for CDMA. */
+  channel: 'awgn' | 'rayleigh';
   data: string;
   codes: string;
   /** Whether each code is a row or a column of the pasted matrix. */
@@ -23,6 +25,7 @@ export interface Example {
 
 export const EMPTY_INPUT: CheckInput = {
   kind: 'qpsk',
+  channel: 'awgn',
   data: '',
   codes: '',
   layout: 'rows',
@@ -57,7 +60,7 @@ export function parsePoints(text: string): Point[] {
   const lines = text.split(/\r\n|\r|\n/);
   let seen = 0;
   lines.forEach((line, i) => {
-    const row = cells(line);
+    const row = cells(line.replace(/[#%].*/, ''));
     if (row.length === 0) return;
     seen++;
     const numbers = row.map(Number);
@@ -142,7 +145,7 @@ function parseAmplitudes(text: string, nUsers: number): number[] {
 }
 
 export function parseScenario(input: CheckInput): Scenario {
-  if (input.kind !== 'cdma') return { kind: input.kind };
+  if (input.kind !== 'cdma') return { kind: input.kind, channel: input.channel };
   const codes = parseCodes(input.codes, input.layout);
   const amplitudes = parseAmplitudes(input.amplitudes, codes.length);
   if (!(Number.isInteger(input.user) && input.user >= 1 && input.user <= codes.length)) {
@@ -168,6 +171,7 @@ export function checkToHash(input: CheckInput): string {
       'd',
       points.map((p) => [p.ebN0Db, p.errors, p.bits].join(IN_ROW)).join(BETWEEN_ROWS),
     );
+    if (input.kind !== 'cdma' && input.channel === 'rayleigh') params.set('ch', 'rayleigh');
     if (input.kind === 'cdma') {
       parseScenario(input);
       const codes = parseCodes(input.codes, input.layout);
@@ -203,6 +207,7 @@ export function checkFromHash(hash: string): Partial<CheckInput> | null {
   if (!kind || !params.get('d')) return input;
   input.kind = kind;
   input.data = table('d').join('\n');
+  if (params.get('ch') === 'rayleigh') input.channel = 'rayleigh';
   if (kind === 'cdma') {
     input.codes = table('s')
       .map((row) =>

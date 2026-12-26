@@ -416,6 +416,7 @@ describe('input, links and exports', () => {
       '0.5 12 1000\n-1 0 1e6',
       'EbN0,errors,bits\r\n0.5,12,1000\r\n-1,0,1000000\r\n',
       'EbN0;errori;bit\n0,5;12;1000\n-1;0;1000000',
+      '% Eb/N0 errors bits\n0.5 12 1000  # measured 1.2e-2\n-1 0 1e6',
       '\n0.5\t12\t1000\n\n-1\t0\t1000000\n',
     ]) {
       expect(parsePoints(text)).toEqual(expected);
