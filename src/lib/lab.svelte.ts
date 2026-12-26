@@ -8,7 +8,7 @@ import {
   type BerEstimate,
 } from '../workers/sweep';
 import type { TheoryPoint } from '../workers/theory';
-import { DETECTORS } from './detectors';
+import { DETECTORS, type DetectorInfo } from './detectors';
 import { MAX_BITS, MIN_BITS, MIN_ERRORS, SIMULATED_DB, THEORY_DB } from './grid';
 import { NeuralLab } from './neural.svelte';
 import { DEFAULT_STATE, normalizeState, type LabState } from './state';
@@ -18,6 +18,8 @@ export type SweepStatus = 'idle' | 'running' | 'done' | 'stopped' | 'failed';
 /** The state of the lab, everything derived from it, and the sweep running in the worker. */
 export class Lab {
   state = $state.raw<LabState>(DEFAULT_STATE);
+  /** The detectors the current scene is about. */
+  offered = $state.raw<readonly DetectorInfo[]>(DETECTORS);
   hidden = $state.raw<ReadonlySet<SweepKind>>(new Set());
 
   linkConfig = $derived.by((): LinkConfig => {
@@ -37,7 +39,9 @@ export class Lab {
     ),
   );
   visible = $derived(
-    DETECTORS.filter(({ kind }) => !this.hidden.has(kind) && this.unavailable.get(kind) === null),
+    this.offered.filter(
+      ({ kind }) => !this.hidden.has(kind) && this.unavailable.get(kind) === null,
+    ),
   );
 
   readonly neural = new NeuralLab();

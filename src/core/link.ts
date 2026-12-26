@@ -1,5 +1,5 @@
 import { correlationMatrix, GOLD_LENGTH, goldCodes, randomCodes, walshCodes } from './codes';
-import type { Matrix } from './matrix';
+import { at, zeros, type Matrix } from './matrix';
 import { Rng } from './rng';
 
 export type CodeFamily = 'walsh' | 'gold' | 'random';
@@ -34,10 +34,24 @@ export interface Link {
   amplitudes: number[];
 }
 
+/**
+ * Walsh codes with the all-ones code moved last: it does not spread at all, so
+ * user k gets code k + 1 and only a full band uses code 0.
+ */
+function spreadingWalshCodes(nChips: number, nUsers: number): Matrix {
+  if (nUsers > nChips) throw new RangeError('At most N orthogonal codes of length N exist');
+  const all = walshCodes(nChips, nChips);
+  const s = zeros(nChips, nUsers);
+  for (let i = 0; i < nChips; i++) {
+    for (let k = 0; k < nUsers; k++) s.data[i * nUsers + k] = at(all, i, (k + 1) % nChips);
+  }
+  return s;
+}
+
 export function buildLink(config: LinkConfig): Link {
   const nUsers = config.amplitudesDb.length;
   let s: Matrix;
-  if (config.family === 'walsh') s = walshCodes(config.nChips, nUsers);
+  if (config.family === 'walsh') s = spreadingWalshCodes(config.nChips, nUsers);
   else if (config.family === 'gold') {
     if (config.nChips !== GOLD_LENGTH) throw new RangeError('Gold codes here have length 31');
     s = goldCodes(nUsers);

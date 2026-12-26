@@ -3,9 +3,14 @@
   import { MAX_USERS } from '../core/link';
   import { formatDb } from '../lib/format';
   import type { Lab } from '../lib/lab.svelte';
+  import type { Control } from '../scenes/scenes';
   import { AMPLITUDE_RANGE, CODE_LENGTHS, DEFAULT_STATE, EBN0_RANGE, MAX_SEED } from '../lib/state';
 
-  let { lab }: { lab: Lab } = $props();
+  interface Props {
+    lab: Lab;
+    only?: readonly Control[];
+  }
+  let { lab, only = ['users', 'ebN0', 'codes', 'power', 'seed'] }: Props = $props();
 
   const FAMILIES: { id: CodeFamily; name: string; hint: string }[] = [
     {
@@ -35,112 +40,118 @@
 </script>
 
 <div class="controls">
-  <div class="field">
-    <label for="users">Users on the band <output>{nUsers}</output></label>
-    <input
-      id="users"
-      type="range"
-      min="1"
-      max={MAX_USERS}
-      value={nUsers}
-      oninput={(e) => setUsers(e.currentTarget.valueAsNumber)}
-    />
-  </div>
-
-  <div class="field">
-    <label for="ebn0">Eb/N0 of user 1 <output>{lab.state.ebN0Db} dB</output></label>
-    <input
-      id="ebn0"
-      type="range"
-      {...EBN0_RANGE}
-      value={lab.state.ebN0Db}
-      oninput={(e) => lab.update({ ebN0Db: e.currentTarget.valueAsNumber })}
-    />
-  </div>
-
-  <fieldset>
-    <legend>Spreading codes</legend>
-    <div class="choices">
-      {#each FAMILIES as f (f.id)}
-        <label class="choice">
-          <input
-            type="radio"
-            name="family"
-            value={f.id}
-            checked={lab.state.family === f.id}
-            onchange={() => lab.update({ family: f.id })}
-          />
-          {f.name}
-        </label>
-      {/each}
+  {#if only.includes('users')}
+    <div class="field">
+      <label for="users">Users on the band <output>{nUsers}</output></label>
+      <input
+        id="users"
+        type="range"
+        min="1"
+        max={MAX_USERS}
+        value={nUsers}
+        oninput={(e) => setUsers(e.currentTarget.valueAsNumber)}
+      />
     </div>
-    <p class="soft hint">{hint}</p>
-    <div class="row">
-      <label for="length">Chips per bit</label>
-      <select
-        id="length"
-        value={lab.state.nChips}
-        disabled={lengths.length === 1}
-        onchange={(e) => lab.update({ nChips: Number(e.currentTarget.value) })}
-      >
-        {#each lengths as n (n)}
-          <option value={n} disabled={lab.state.family === 'walsh' && n < nUsers}>{n}</option>
+  {/if}
+  {#if only.includes('ebN0')}
+    <div class="field">
+      <label for="ebn0">Eb/N0 of user 1 <output>{lab.state.ebN0Db} dB</output></label>
+      <input
+        id="ebn0"
+        type="range"
+        {...EBN0_RANGE}
+        value={lab.state.ebN0Db}
+        oninput={(e) => lab.update({ ebN0Db: e.currentTarget.valueAsNumber })}
+      />
+    </div>
+  {/if}
+  {#if only.includes('codes')}
+    <fieldset>
+      <legend>Spreading codes</legend>
+      <div class="choices">
+        {#each FAMILIES as f (f.id)}
+          <label class="choice">
+            <input
+              type="radio"
+              name="family"
+              value={f.id}
+              checked={lab.state.family === f.id}
+              onchange={() => lab.update({ family: f.id })}
+            />
+            {f.name}
+          </label>
         {/each}
-      </select>
-    </div>
-  </fieldset>
-
-  <fieldset>
-    <legend>Received power, relative to user 1</legend>
-    {#if nUsers === 1}
-      <p class="soft hint">User 1 is alone. Add users to set their power.</p>
-    {/if}
-    {#each lab.state.amplitudesDb as db, k (k)}
-      {#if k > 0}
-        <div class="power">
-          <label for="power-{k}">User {k + 1}</label>
-          <input
-            id="power-{k}"
-            type="range"
-            {...AMPLITUDE_RANGE}
-            value={db}
-            aria-valuetext={formatDb(db)}
-            oninput={(e) => setAmplitude(k, e.currentTarget.valueAsNumber)}
-          />
-          <output for="power-{k}">{formatDb(db)}</output>
-        </div>
+      </div>
+      <p class="soft hint">{hint}</p>
+      <div class="row">
+        <label for="length">Chips per bit</label>
+        <select
+          id="length"
+          value={lab.state.nChips}
+          disabled={lengths.length === 1}
+          onchange={(e) => lab.update({ nChips: Number(e.currentTarget.value) })}
+        >
+          {#each lengths as n (n)}
+            <option value={n} disabled={lab.state.family === 'walsh' && n < nUsers}>{n}</option>
+          {/each}
+        </select>
+      </div>
+    </fieldset>
+  {/if}
+  {#if only.includes('power')}
+    <fieldset>
+      <legend>Received power, relative to user 1</legend>
+      {#if nUsers === 1}
+        <p class="soft hint">User 1 is alone. Add users to set their power.</p>
       {/if}
-    {/each}
-    {#if nUsers > 1}
-      <button
-        disabled={equal}
-        onclick={() => lab.update({ amplitudesDb: lab.state.amplitudesDb.map(() => 0) })}
-      >
-        Set equal power
+      {#each lab.state.amplitudesDb as db, k (k)}
+        {#if k > 0}
+          <div class="power">
+            <label for="power-{k}">User {k + 1}</label>
+            <input
+              id="power-{k}"
+              type="range"
+              {...AMPLITUDE_RANGE}
+              value={db}
+              aria-valuetext={formatDb(db)}
+              oninput={(e) => setAmplitude(k, e.currentTarget.valueAsNumber)}
+            />
+            <output for="power-{k}">{formatDb(db)}</output>
+          </div>
+        {/if}
+      {/each}
+      {#if nUsers > 1}
+        <button
+          disabled={equal}
+          onclick={() => lab.update({ amplitudesDb: lab.state.amplitudesDb.map(() => 0) })}
+        >
+          Set equal power
+        </button>
+      {/if}
+    </fieldset>
+  {/if}
+  {#if only.includes('seed')}
+    <div class="row">
+      <label for="seed">Seed</label>
+      <input
+        id="seed"
+        type="number"
+        min="0"
+        max={MAX_SEED}
+        value={lab.state.seed}
+        onchange={(e) => {
+          const seed = e.currentTarget.valueAsNumber;
+          if (Number.isFinite(seed)) lab.update({ seed });
+          e.currentTarget.value = String(lab.state.seed);
+        }}
+      />
+      <button onclick={() => lab.update({ seed: (lab.state.seed + 1) % (MAX_SEED + 1) })}>
+        Next seed
       </button>
-    {/if}
-  </fieldset>
-
-  <div class="row">
-    <label for="seed">Seed</label>
-    <input
-      id="seed"
-      type="number"
-      min="0"
-      max={MAX_SEED}
-      value={lab.state.seed}
-      onchange={(e) => {
-        const seed = e.currentTarget.valueAsNumber;
-        if (Number.isFinite(seed)) lab.update({ seed });
-        e.currentTarget.value = String(lab.state.seed);
-      }}
-    />
-    <button onclick={() => lab.update({ seed: (lab.state.seed + 1) % (MAX_SEED + 1) })}>
-      Next seed
-    </button>
-  </div>
-  <p class="soft hint">The seed fixes the random codes, the bits and the noise.</p>
-  <button onclick={() => lab.update(DEFAULT_STATE)}>Reset to the near-far case</button>
+    </div>
+    <p class="soft hint">The seed fixes the random codes, the bits and the noise.</p>
+    <button onclick={() => lab.update(DEFAULT_STATE)}>Reset to the near-far case</button>
+  {/if}
 </div>
 
 <style>

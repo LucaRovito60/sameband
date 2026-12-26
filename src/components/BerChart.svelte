@@ -2,7 +2,6 @@
   import type { LinearKind } from '../core/detectors';
   import { wilsonInterval, Z_95 } from '../core/stats';
   import { berSingleUser, sigmaFromEbN0Db } from '../core/theory';
-  import { DETECTORS } from '../lib/detectors';
   import { formatBer } from '../lib/format';
   import type { Lab } from '../lib/lab.svelte';
   import type { SweepKind } from '../workers/sweep';
@@ -87,23 +86,25 @@
   }
 </script>
 
-<ul class="legend">
-  {#each DETECTORS as d (d.kind)}
-    {const reason = $derived(lab.unavailable.get(d.kind))}
-    <li>
-      <label class={{ off: reason }} title={reason ?? d.summary}>
-        <input
-          type="checkbox"
-          checked={!lab.hidden.has(d.kind) && !reason}
-          disabled={!!reason}
-          onchange={() => lab.toggle(d.kind)}
-        />
-        <MarkerIcon marker={d.marker} color={d.color} />
-        {d.name}
-      </label>
-    </li>
-  {/each}
-</ul>
+{#if lab.offered.length > 1}
+  <ul class="legend">
+    {#each lab.offered as d (d.kind)}
+      {const reason = $derived(lab.unavailable.get(d.kind))}
+      <li>
+        <label class={{ off: reason }} title={reason ?? d.summary}>
+          <input
+            type="checkbox"
+            checked={!lab.hidden.has(d.kind) && !reason}
+            disabled={!!reason}
+            onchange={() => lab.toggle(d.kind)}
+          />
+          <MarkerIcon marker={d.marker} color={d.color} />
+          {d.name}
+        </label>
+      </li>
+    {/each}
+  </ul>
+{/if}
 
 <div class="chart" bind:clientWidth={width}>
   <svg

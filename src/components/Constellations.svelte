@@ -5,15 +5,15 @@
   import { readColors } from '../lib/theme.svelte';
   import Canvas from './Canvas.svelte';
 
-  let { lab, only }: { lab: Lab; only?: readonly string[] } = $props();
+  let { lab }: { lab: Lab } = $props();
 
   const POINTS = 400;
   const HEIGHT = 190;
 
   const other = $derived(strongestOther(lab.link.amplitudes));
   const panels = $derived(
-    constellations(lab.link, lab.sigma, lab.state.seed, POINTS).filter(
-      (c) => !only || only.includes(c.kind),
+    constellations(lab.link, lab.sigma, lab.state.seed, POINTS).filter((c) =>
+      lab.offered.some((d) => d.kind === c.kind),
     ),
   );
   /** One scale for all panels, wide enough for the most scattered one. */

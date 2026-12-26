@@ -1,107 +1,116 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import BerChart from './components/BerChart.svelte';
-  import BerTable from './components/BerTable.svelte';
-  import Constellations from './components/Constellations.svelte';
+  import { onMount, tick } from 'svelte';
   import Controls from './components/Controls.svelte';
-  import Heatmap from './components/Heatmap.svelte';
-  import NeuralPanel from './components/NeuralPanel.svelte';
-  import Signals from './components/Signals.svelte';
+  import Views from './components/Views.svelte';
+  import { DETECTORS } from './lib/detectors';
   import { Lab } from './lib/lab.svelte';
-  import { decodeState, encodeState } from './lib/state';
+  import { fromHash, toHash } from './lib/url';
+  import { SCENES, type Scene, type View } from './scenes/scenes';
+
+  const ALL_VIEWS: View[] = ['errors', 'network', 'signals', 'constellations', 'correlation'];
 
   const lab = new Lab();
+  let scene = $state.raw<Scene | null>(SCENES[0]);
   let copied = $state(false);
+  let heading: HTMLHeadingElement | undefined = $state();
 
-  const readUrl = () => new URLSearchParams(location.hash.slice(1));
+  const index = $derived(scene ? SCENES.indexOf(scene) : -1);
+  const previous = $derived(index > 0 ? SCENES[index - 1] : null);
+  const next = $derived(index >= 0 ? (SCENES[index + 1] ?? null) : null);
+
+  function load() {
+    const target = fromHash(location.hash);
+    scene = target.scene;
+    lab.offered = target.scene
+      ? DETECTORS.filter((d) => target.scene!.detectors.includes(d.kind))
+      : DETECTORS;
+    lab.hidden = new Set();
+    lab.update(target.state);
+  }
 
   onMount(() => {
-    const load = () => lab.update(decodeState(readUrl()));
     load();
-    window.addEventListener('hashchange', load);
+    const onHashChange = async () => {
+      load();
+      await tick();
+      window.scrollTo(0, 0);
+      heading?.focus({ preventScroll: true });
+    };
+    window.addEventListener('hashchange', onHashChange);
     return () => {
-      window.removeEventListener('hashchange', load);
+      window.removeEventListener('hashchange', onHashChange);
       lab.destroy();
     };
   });
 
+  const hash = $derived(toHash(scene, lab.state));
+
   let urlTimer: ReturnType<typeof setTimeout> | undefined;
   $effect(() => {
-    const hash = encodeState(lab.state).toString();
+    const target = hash;
     clearTimeout(urlTimer);
     urlTimer = setTimeout(() => {
-      history.replaceState(null, '', hash ? `#${hash}` : location.pathname + location.search);
+      if (location.hash !== target) history.replaceState(null, '', target);
     }, 200);
   });
 
   async function copyLink() {
-    const hash = encodeState(lab.state).toString();
-    await navigator.clipboard.writeText(location.origin + location.pathname + (hash && `#${hash}`));
+    await navigator.clipboard.writeText(location.origin + location.pathname + hash);
     copied = true;
     setTimeout(() => (copied = false), 2000);
   }
 </script>
 
+<svelte:head>
+  <title>{scene ? scene.title : 'Free lab'} | SameBand</title>
+</svelte:head>
+
 <header>
-  <h1>SameBand</h1>
-  <p>Several users, one band, the same moment. See how a receiver tells them apart.</p>
+  <div>
+    <p class="brand">SameBand</p>
+    <p>Several users, one band, the same moment. See how a receiver tells them apart.</p>
+  </div>
+  <nav aria-label="Scenes">
+    <ol>
+      {#each SCENES as s, i (s.id)}
+        <li>
+          <a href={toHash(s)} title={s.title} aria-current={s === scene ? 'page' : undefined}>
+            <span class="visually-hidden">Scene </span>{i + 1}<span class="visually-hidden">
+              : {s.title}
+            </span>
+          </a>
+        </li>
+      {/each}
+    </ol>
+    <a class="lab-link" href="#lab" aria-current={scene ? undefined : 'page'}>Free lab</a>
+  </nav>
 </header>
 
 <main>
-  <section class="panel side" aria-label="Controls">
-    <Controls {lab} />
+  <section class="panel side" aria-label={scene ? 'Scene' : 'Controls'}>
+    <h1 tabindex="-1" bind:this={heading}>{scene ? scene.title : 'Free lab'}</h1>
+    {#if scene}
+      {#each scene.text as paragraph (paragraph)}
+        <p>{paragraph}</p>
+      {/each}
+      <p class="task"><strong>Try it.</strong> {scene.task}</p>
+      <Controls {lab} only={scene.controls} />
+      <div class="steps">
+        {#if previous}<a class="button" href={toHash(previous)}>Back</a>{/if}
+        {#if next}
+          <a class="button primary" href={toHash(next)}>Next: {next.title}</a>
+        {:else}
+          <a class="button primary" href={toHash(null, lab.state)}>Continue in the free lab</a>
+        {/if}
+      </div>
+    {:else}
+      <Controls {lab} />
+    {/if}
     <button onclick={copyLink}>{copied ? 'Link copied' : 'Copy link to this setup'}</button>
   </section>
 
   <div class="views">
-    <section class="panel">
-      <h2>How often is user 1 misread?</h2>
-      <BerTable {lab} />
-      <div class="status" role="status">
-        {#if lab.status === 'running'}
-          <span>Simulating: {lab.finishedPoints} of {lab.totalPoints} points</span>
-          <button onclick={() => lab.stopSweep()}>Stop</button>
-        {:else if lab.status === 'stopped'}
-          <span>Stopped at {lab.finishedPoints} of {lab.totalPoints} points</span>
-          <button onclick={() => lab.startSweep()}>Continue</button>
-        {:else if lab.status === 'failed'}
-          <span class="danger">The simulation stopped: {lab.error}</span>
-          <button onclick={() => lab.startSweep()}>Try again</button>
-        {:else if lab.status === 'done'}
-          <span>All {lab.totalPoints} points simulated</span>
-        {/if}
-      </div>
-      <BerChart {lab} />
-    </section>
-
-    <section class="panel">
-      <h2>Can a neural network learn it?</h2>
-      <NeuralPanel {lab} />
-    </section>
-
-    <section class="panel">
-      <h2>What is on the band</h2>
-      <p>
-        Each user sends one bit as a pattern of chips. The antenna only gets the last trace. All
-        traces share one vertical scale.
-      </p>
-      <Signals {lab} />
-    </section>
-
-    <section class="panel">
-      <h2>What each detector sees</h2>
-      <Constellations {lab} />
-    </section>
-
-    <section class="panel">
-      <h2>How alike are the codes?</h2>
-      <p>
-        The matrix <span class="math">R</span>: 1 for a code with itself, 0 for codes that do not
-        disturb each other. Blue is positive, red negative.
-      </p>
-      <Heatmap {lab} />
-    </section>
-
+    <Views {lab} views={scene?.views ?? ALL_VIEWS} />
     <p class="soft">
       Assumptions: synchronous users, BPSK, additive white Gaussian noise, and a receiver that knows
       codes, amplitudes and noise level exactly.
@@ -117,30 +126,96 @@
     padding: 0 1rem;
   }
   header {
-    padding-top: 1.75rem;
-    padding-bottom: 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+    padding-top: 1.5rem;
+    padding-bottom: 1.1rem;
   }
-  h1 {
-    font-size: 2.25rem;
+  .brand {
+    font-size: 1.75rem;
     font-weight: 750;
+    line-height: 1.2;
     letter-spacing: -0.02em;
   }
-  h2 {
-    font-size: 1.375rem;
+  nav,
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  nav a {
+    display: grid;
+    place-items: center;
+    min-width: 2.6rem;
+    height: 2.6rem;
+    border: 1px solid var(--control);
+    border-radius: 50%;
+    text-decoration: none;
+  }
+  nav a:hover {
+    border-color: var(--ink);
+  }
+  nav .lab-link {
+    padding: 0 1rem;
+    border-radius: 1.3rem;
+  }
+  nav a[aria-current] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--surface);
+  }
+  h1 {
+    font-size: 1.625rem;
+  }
+  h1:focus {
+    outline: none;
   }
   main {
     display: grid;
     gap: 1rem;
     padding-bottom: 3rem;
   }
-  .panel {
+  .side {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.9rem;
+    gap: 1rem;
     align-content: start;
     padding: 1.1rem;
     background: var(--surface);
     border-radius: 8px;
+  }
+  .task {
+    padding-left: 0.9rem;
+    border-left: 3px solid var(--user1);
+  }
+  .steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.35rem 0.9rem;
+    border: 1px solid var(--control);
+    border-radius: 6px;
+    text-decoration: none;
+  }
+  .button.primary {
+    flex: 1;
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--surface);
   }
   .views {
     display: grid;
@@ -148,20 +223,9 @@
     gap: 1rem;
     min-width: 0;
   }
-  .status {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
-    min-height: 2.75rem;
-  }
-  .danger {
-    color: var(--danger);
-  }
   @media (min-width: 60rem) {
     main {
-      grid-template-columns: 20rem minmax(0, 1fr);
+      grid-template-columns: 23rem minmax(0, 1fr);
       align-items: start;
     }
     .side {
@@ -169,8 +233,6 @@
       top: 1rem;
       max-height: calc(100vh - 2rem);
       overflow-y: auto;
-    }
-    .panel {
       padding: 1.4rem;
     }
   }

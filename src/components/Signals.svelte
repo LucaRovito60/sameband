@@ -27,12 +27,17 @@
         name: `User ${k + 1}`,
         role: 'user' as const,
       })),
-      {
-        values: trace.sum,
-        half: Math.max(14, maxAbs(trace.sum) * scale),
-        name: 'Sum',
-        role: 'band',
-      },
+      // Alone, the sum would only repeat user 1.
+      ...(trace.users.length > 1
+        ? [
+            {
+              values: trace.sum,
+              half: Math.max(14, maxAbs(trace.sum) * scale),
+              name: 'Sum',
+              role: 'band' as const,
+            },
+          ]
+        : []),
       {
         values: trace.received,
         half: Math.max(14, maxAbs(trace.received) * scale),
