@@ -34,7 +34,7 @@
           {#each users as k (k)}
             {const rho = $derived(at(lab.link.r, j, k))}
             <td
-              class={['cell', { strong: Math.abs(rho) > 0.6 }]}
+              class="cell"
               style:background={background(rho)}
               title="Users {j + 1} and {k + 1}: {format(rho)}"
             >
@@ -79,8 +79,5 @@
   }
   .dense th {
     font-size: 0.6875rem;
-  }
-  .strong {
-    color: #fff;
   }
 </style>

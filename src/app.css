@@ -23,8 +23,8 @@
   --sic: #f2a600;
   --ml: #ee7fac;
   --nn: #008a17;
-  --negative: #ec4647;
-  --positive: #257de0;
+  --negative: #f2797a;
+  --positive: #5b9dec;
   --neutral: #eef1f5;
   --danger: #b3261e;
   --math: 'STIX Two Text', 'Cambria Math', Cambria, Georgia, serif;
@@ -46,8 +46,8 @@
     --sic: #d28e05;
     --ml: #e24d8b;
     --nn: #0aac23;
-    --negative: #eb6263;
-    --positive: #338ced;
+    --negative: #c93436;
+    --positive: #1f6cc4;
     --neutral: #26314d;
     --danger: #ff9d94;
   }
