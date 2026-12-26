@@ -1,9 +1,9 @@
-import type { DetectorKind } from '../core/detectors';
+import type { SweepKind } from '../workers/sweep';
 
 export type Marker = 'square' | 'triangle' | 'diamond' | 'circle' | 'cross' | 'star';
 
 export interface DetectorInfo {
-  kind: DetectorKind;
+  kind: SweepKind;
   name: string;
   /** CSS custom property that holds its colour. */
   color: string;
@@ -47,7 +47,14 @@ export const DETECTORS: readonly DetectorInfo[] = [
     marker: 'cross',
     summary: 'Tries all 2^K bit combinations and keeps the most likely.',
   },
+  {
+    kind: 'nn',
+    name: 'Neural network',
+    color: '--nn',
+    marker: 'star',
+    summary: 'Learns to decide from simulated examples of this one link.',
+  },
 ];
 
-export const detectorInfo = (kind: DetectorKind): DetectorInfo =>
+export const detectorInfo = (kind: SweepKind): DetectorInfo =>
   DETECTORS.find((d) => d.kind === kind)!;

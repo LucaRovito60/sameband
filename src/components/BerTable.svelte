@@ -10,7 +10,7 @@
 
   const rows = $derived(
     lab.visible.map((d) => {
-      const e = lab.current?.estimates.find((item) => item.detector === d.kind);
+      const e = lab.estimate(lab.state.ebN0Db, d.kind);
       const errors = e?.errors[0] ?? 0;
       const interval = e && e.bits > 0 ? wilsonInterval(errors, e.bits, Z_95) : null;
       return { ...d, e, errors, interval, theory: lab.currentTheory?.ber[d.kind as LinearKind] };

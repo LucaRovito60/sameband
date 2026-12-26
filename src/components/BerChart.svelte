@@ -1,10 +1,11 @@
 <script lang="ts">
-  import type { DetectorKind, LinearKind } from '../core/detectors';
+  import type { LinearKind } from '../core/detectors';
   import { wilsonInterval, Z_95 } from '../core/stats';
   import { berSingleUser, sigmaFromEbN0Db } from '../core/theory';
   import { DETECTORS } from '../lib/detectors';
   import { formatBer } from '../lib/format';
   import type { Lab } from '../lib/lab.svelte';
+  import type { SweepKind } from '../workers/sweep';
   import { EBN0_RANGE } from '../lib/state';
   import MarkerIcon from './MarkerIcon.svelte';
   import MarkerShape from './MarkerShape.svelte';
@@ -58,8 +59,8 @@
     }),
   );
 
-  function estimate(db: number, kind: DetectorKind) {
-    const e = lab.points.get(db)?.estimates.find((item) => item.detector === kind);
+  function estimate(db: number, kind: SweepKind) {
+    const e = lab.estimate(db, kind);
     if (!e || e.bits === 0) return null;
     const errors = e.errors[0];
     return { errors, bits: e.bits, p: errors / e.bits, ...wilsonInterval(errors, e.bits, Z_95) };
@@ -67,7 +68,7 @@
 
   const marks = $derived(
     lab.visible.flatMap((d) =>
-      [...lab.points.keys()].flatMap((db) => {
+      lab.simulatedDb.flatMap((db) => {
         const e = estimate(db, d.kind);
         if (!e) return [];
         const limit = e.errors < FEW_ERRORS;
@@ -80,7 +81,7 @@
   function onPointerMove(event: PointerEvent) {
     const box = (event.currentTarget as SVGElement).getBoundingClientRect();
     const at = event.clientX - box.left;
-    const known = [...lab.points.keys()];
+    const known = lab.simulatedDb;
     if (known.length === 0) return;
     hover = known.reduce((a, b) => (Math.abs(x(b) - at) < Math.abs(x(a) - at) ? b : a));
   }

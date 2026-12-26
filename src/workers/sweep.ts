@@ -1,13 +1,19 @@
-import { createDetector, ML_MAX_USERS, type Detector, type DetectorKind } from '../core/detectors';
+import { createDetector, ML_MAX_USERS, type DetectorKind } from '../core/detectors';
 import { buildLink, STREAM, type LinkConfig } from '../core/link';
 import { SingularMatrixError } from '../core/matrix';
 import { BerSimulation } from '../core/montecarlo';
+import { neuralDetector, type NeuralModel } from '../core/nn/trainer';
 import { Rng } from '../core/rng';
 import { sigmaFromEbN0Db } from '../core/theory';
 
+/** The textbook detectors plus the neural one, which exists only once trained. */
+export type SweepKind = DetectorKind | 'nn';
+
 export interface SweepRequest {
   link: LinkConfig;
-  detectors: DetectorKind[];
+  detectors: SweepKind[];
+  /** Needed to run 'nn'. */
+  model?: NeuralModel;
   /** Eb/N0 values of user 1, in dB. */
   ebN0Db: number[];
   minErrors: number;
@@ -16,7 +22,7 @@ export interface SweepRequest {
 }
 
 export interface BerEstimate {
-  detector: DetectorKind;
+  detector: SweepKind;
   bits: number;
   /** Error count of each user over `bits` intervals. */
   errors: number[];
@@ -30,7 +36,7 @@ export interface SweepPoint {
 
 /** Why a detector cannot run on this link, or null if it can. */
 export function unavailableReason(
-  kind: DetectorKind,
+  kind: SweepKind,
   link: ReturnType<typeof buildLink>,
 ): string | null {
   if (kind === 'ml' && link.r.rows > ML_MAX_USERS) {
@@ -63,17 +69,19 @@ export async function runSweep(
   onPoint: (point: SweepPoint) => void,
   isCancelled: () => boolean = () => false,
   pause: () => Promise<void> = () => Promise.resolve(),
-  extraDetectors?: (sigma: number) => Partial<Record<DetectorKind, Detector>>,
 ): Promise<void> {
   const link = buildLink(request.link);
   const kinds = request.detectors.filter((kind) => unavailableReason(kind, link) === null);
   for (const ebN0Db of request.ebN0Db) {
     const sigma = sigmaFromEbN0Db(ebN0Db, link.amplitudes[0]);
-    const extra = extraDetectors?.(sigma);
     const simulation = new BerSimulation(
       link,
       sigma,
-      kinds.map((kind) => extra?.[kind] ?? createDetector(kind, link.r, link.amplitudes, sigma)),
+      kinds.map((kind) => {
+        if (kind !== 'nn') return createDetector(kind, link.r, link.amplitudes, sigma);
+        if (!request.model) throw new Error('The network is not trained');
+        return neuralDetector(request.model);
+      }),
       {
         minErrors: request.minErrors,
         minBits: request.minBits,

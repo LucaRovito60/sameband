@@ -22,7 +22,7 @@ export default ts.config(
   },
   {
     // These collections live in $state.raw and are replaced, never mutated.
-    files: ['src/lib/lab.svelte.ts'],
+    files: ['src/lib/lab.svelte.ts', 'src/lib/neural.svelte.ts'],
     rules: { 'svelte/prefer-svelte-reactivity': 'off' },
   },
   {

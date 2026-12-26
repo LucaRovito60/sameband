@@ -5,7 +5,7 @@
   let { marker, color }: { marker: Marker; color: string } = $props();
 </script>
 
-<svg width="20" height="20" viewBox="-10 -10 20 20" aria-hidden="true">
+<svg width="20" height="20" viewBox="-12 -12 24 24" aria-hidden="true">
   <MarkerShape {marker} {color} />
 </svg>
 

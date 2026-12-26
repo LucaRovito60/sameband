@@ -5,6 +5,7 @@
   import Constellations from './components/Constellations.svelte';
   import Controls from './components/Controls.svelte';
   import Heatmap from './components/Heatmap.svelte';
+  import NeuralPanel from './components/NeuralPanel.svelte';
   import Signals from './components/Signals.svelte';
   import { Lab } from './lib/lab.svelte';
   import { decodeState, encodeState } from './lib/state';
@@ -71,6 +72,11 @@
         {/if}
       </div>
       <BerChart {lab} />
+    </section>
+
+    <section class="panel">
+      <h2>Can a neural network learn it?</h2>
+      <NeuralPanel {lab} />
     </section>
 
     <section class="panel">

@@ -1,29 +1,24 @@
-import type { DetectorKind } from '../core/detectors';
 import { buildLink, type LinkConfig } from '../core/link';
 import { sigmaFromEbN0Db } from '../core/theory';
 import type { FromSimulator, ToSimulator } from '../workers/protocol';
-import { unavailableReason, type SweepPoint } from '../workers/sweep';
+import {
+  unavailableReason,
+  type SweepKind,
+  type SweepPoint,
+  type BerEstimate,
+} from '../workers/sweep';
 import type { TheoryPoint } from '../workers/theory';
 import { DETECTORS } from './detectors';
-import { DEFAULT_STATE, EBN0_RANGE, normalizeState, type LabState } from './state';
-
-const range = (min: number, max: number, step: number) =>
-  Array.from({ length: Math.round((max - min) / step) + 1 }, (_, i) => min + i * step);
-
-/** Simulated grid and (denser) theory grid. */
-const SIMULATED_DB = range(EBN0_RANGE.min, EBN0_RANGE.max, 1);
-const THEORY_DB = range(EBN0_RANGE.min, EBN0_RANGE.max, 0.5);
-
-export const MIN_ERRORS = 100;
-export const MIN_BITS = 20_000;
-export const MAX_BITS = 1_000_000;
+import { MAX_BITS, MIN_BITS, MIN_ERRORS, SIMULATED_DB, THEORY_DB } from './grid';
+import { NeuralLab } from './neural.svelte';
+import { DEFAULT_STATE, normalizeState, type LabState } from './state';
 
 export type SweepStatus = 'idle' | 'running' | 'done' | 'stopped' | 'failed';
 
 /** The state of the lab, everything derived from it, and the sweep running in the worker. */
 export class Lab {
   state = $state.raw<LabState>(DEFAULT_STATE);
-  hidden = $state.raw<ReadonlySet<DetectorKind>>(new Set());
+  hidden = $state.raw<ReadonlySet<SweepKind>>(new Set());
 
   linkConfig = $derived.by((): LinkConfig => {
     const { family, nChips, amplitudesDb, seed } = this.state;
@@ -32,11 +27,20 @@ export class Lab {
   link = $derived(buildLink(this.linkConfig));
   sigma = $derived(sigmaFromEbN0Db(this.state.ebN0Db));
   unavailable = $derived(
-    new Map(DETECTORS.map(({ kind }) => [kind, unavailableReason(kind, this.link)] as const)),
+    new Map(
+      DETECTORS.map(({ kind }) => [
+        kind,
+        kind === 'nn' && !this.neural.hasResults
+          ? 'Train the network first.'
+          : unavailableReason(kind, this.link),
+      ]),
+    ),
   );
   visible = $derived(
     DETECTORS.filter(({ kind }) => !this.hidden.has(kind) && this.unavailable.get(kind) === null),
   );
+
+  readonly neural = new NeuralLab();
 
   theory = $state.raw<TheoryPoint[]>([]);
   points = $state.raw<ReadonlyMap<number, SweepPoint>>(new Map());
@@ -47,9 +51,15 @@ export class Lab {
   );
   totalPoints = $state(0);
 
-  /** Simulated and theoretical values at the Eb/N0 selected now. */
-  current = $derived(this.points.get(this.state.ebN0Db));
+  /** Eb/N0 values with at least one simulated result. */
+  simulatedDb = $derived([...new Set([...this.points.keys(), ...this.neural.points.keys()])]);
+
   currentTheory = $derived(this.theory.find((p) => p.ebN0Db === this.state.ebN0Db));
+
+  estimate(ebN0Db: number, kind: SweepKind): BerEstimate | undefined {
+    const points = kind === 'nn' ? this.neural.points : this.points;
+    return points.get(ebN0Db)?.estimates.find((e) => e.detector === kind);
+  }
 
   private worker: Worker | null = null;
   private job = 0;
@@ -57,12 +67,16 @@ export class Lab {
   /** The link the results on screen belong to. */
   private resultsKey = '';
 
+  constructor() {
+    this.neural.onModel = () => this.neural.evaluate(this.linkConfig, this.state.ebN0Db);
+  }
+
   update(change: Partial<LabState>): void {
     this.state = normalizeState({ ...this.state, ...change });
     this.scheduleSweep();
   }
 
-  toggle(kind: DetectorKind): void {
+  toggle(kind: SweepKind): void {
     const hidden = new Set(this.hidden);
     if (!hidden.delete(kind)) hidden.add(kind);
     this.hidden = hidden;
@@ -74,6 +88,7 @@ export class Lab {
     if (key !== this.resultsKey) {
       this.resultsKey = key;
       this.cancelJob();
+      this.neural.reset();
       this.points = new Map();
       this.theory = [];
     }
@@ -83,6 +98,7 @@ export class Lab {
 
   startSweep(): void {
     clearTimeout(this.timer);
+    this.neural.evaluate(this.linkConfig, this.state.ebN0Db);
     const wanted = [this.state.ebN0Db, ...SIMULATED_DB.filter((db) => db !== this.state.ebN0Db)];
     const missing = wanted.filter((db) => !this.points.get(db)?.estimates.every((e) => e.done));
     this.totalPoints = this.points.size + missing.filter((db) => !this.points.has(db)).length;
@@ -99,7 +115,7 @@ export class Lab {
       theoryEbN0Db: THEORY_DB,
       request: {
         link: this.linkConfig,
-        detectors: DETECTORS.map((d) => d.kind),
+        detectors: DETECTORS.map((d) => d.kind).filter((kind) => kind !== 'nn'),
         ebN0Db: missing,
         minErrors: MIN_ERRORS,
         minBits: MIN_BITS,
@@ -118,6 +134,7 @@ export class Lab {
     clearTimeout(this.timer);
     this.worker?.terminate();
     this.worker = null;
+    this.neural.destroy();
   }
 
   private cancelJob(): void {
