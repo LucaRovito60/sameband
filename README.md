@@ -6,10 +6,13 @@
 
 **[Open the lab](https://lucarovito60.github.io/sameband/)**
 
-![As users 2, 3 and 4 grow up to 20 dB stronger, the matched filter goes from misreading 1 bit in 98 of user 1 to 1 in 3.5, while the decorrelator stays at 1 in 610 and successive interference cancellation reaches 1 in 1,300.](docs/near-far.gif)
+![A radio sends CAN YOU HEAR ME NOW? As the other radios grow to 100 times its power, a simple receiver gets 17 of 20 characters wrong, while a multiuser receiver still reads every one.](docs/message.gif)
+
+Four radios, one band, one moment. Both receivers get the same signal and the same noise: only the second one uses what it knows about the other radios. Every character is simulated chip by chip.
 
 ## What you can do
 
+- Type a message, make the other radios louder, and share the result as a link.
 - Follow eight short scenes, from one user alone to a neural network against the optimal detector, a jammer and users out of step.
 - Put up to 16 users on the same band and watch their chips add up.
 - Make one user 20 dB stronger and see the weak one drown: the **near-far problem**.
@@ -32,6 +35,8 @@
 The neural network is here to be compared, not to win. In the near-far scene it comes close to the optimal detector, and it can't be expected to beat it.
 
 ## Verified against theory
+
+![As users 2, 3 and 4 grow up to 20 dB stronger, the matched filter goes from misreading 1 bit in 98 of user 1 to 1 in 3.5, while the decorrelator stays at 1 in 610 and successive interference cancellation reaches 1 in 1,300.](docs/near-far.gif)
 
 The near-far scenario: 4 users, random codes of length 15, amplitudes 1, 2, 4 and 10, Eb/N0 = 7 dB for the weakest user. Its bit error rate, from the Python reference:
 

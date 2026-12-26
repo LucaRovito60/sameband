@@ -7,7 +7,8 @@ import { at, identity } from '../src/core/matrix';
 import { pulseSpectrum } from '../src/core/spectrum';
 import { berLinear, berSingleUser, sigmaFromEbN0Db } from '../src/core/theory';
 import { normalizeState, type LabState } from '../src/lib/state';
-import { fromHash, toHash } from '../src/lib/url';
+import { cleanMessage, DEFAULT_MESSAGE, transmit } from '../src/lib/message';
+import { DEFAULT_HOME, fromHash, homeFromHash, homeToHash, toHash } from '../src/lib/url';
 import { theoryPoint } from '../src/workers/theory';
 import { SCENES } from '../src/scenes/scenes';
 
@@ -30,8 +31,10 @@ describe('scene links', () => {
     }
   });
 
-  it('no hash opens the first scene, #lab the free lab', () => {
-    expect(fromHash('').scene).toBe(SCENES[0]);
+  it('no hash opens the home page, #lab the free lab, an unknown scene the first one', () => {
+    expect(homeFromHash('')).toEqual(DEFAULT_HOME);
+    expect(homeFromHash('#lab')).toBeNull();
+    expect(homeFromHash(toHash(SCENES[2]))).toBeNull();
     expect(fromHash('#scene=nope').scene).toBe(SCENES[0]);
     expect(fromHash('#lab&ebn0=3')).toMatchObject({ scene: null, state: { ebN0Db: 3 } });
   });
@@ -123,5 +126,29 @@ describe('claims made in the jammer and delay scenes', () => {
     const late = { ...scene('delays').state, delayChips: 1 };
     expect(fromHash(toHash(null, late)).state.delayChips).toBeUndefined();
     expect(fromHash('#lab&late=3&jam=10').state).toEqual(fromHash('#lab').state);
+  });
+});
+
+describe('the message on the home page', () => {
+  it('is destroyed by loud users for the matched filter only', () => {
+    const wrong = (text: string) => [...text].filter((c, i) => c !== DEFAULT_MESSAGE[i]).length;
+    expect(transmit(DEFAULT_MESSAGE, 0)).toEqual({
+      simple: DEFAULT_MESSAGE,
+      multiuser: DEFAULT_MESSAGE,
+    });
+    expect(wrong(transmit(DEFAULT_MESSAGE, 20).simple)).toBeGreaterThan(10);
+    for (let db = 0; db <= 20; db++) {
+      expect(transmit(DEFAULT_MESSAGE, db).multiuser).toBe(DEFAULT_MESSAGE);
+    }
+  });
+
+  it('survives a shared link, whatever is typed', () => {
+    for (const text of ['ciao & perché = #1?', 'A+B 100%']) {
+      const home = { message: cleanMessage(text), loudnessDb: 7 };
+      expect(homeFromHash(homeToHash(home))).toEqual(home);
+    }
+    expect(cleanMessage('perché <b>é</b>')).toBe('PERCHE <B>E</B>');
+    expect(cleanMessage('x'.repeat(99))).toHaveLength(20);
+    expect(homeFromHash('#home&loud=999&msg=')).toEqual(DEFAULT_HOME);
   });
 });

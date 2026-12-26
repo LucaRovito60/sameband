@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Opening page: a message sent by the weak user, read by a simple and by a multiuser receiver. Text and loudness can be changed and shared as a link.
+- On phones, the error rates also appear next to the controls.
+
 ## 0.1.0
 
 First release.

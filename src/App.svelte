@@ -1,16 +1,22 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import Controls from './components/Controls.svelte';
+  import Home from './components/Home.svelte';
+  import Readout from './components/Readout.svelte';
   import Views from './components/Views.svelte';
   import { DETECTORS } from './lib/detectors';
   import { Lab } from './lib/lab.svelte';
-  import { fromHash, toHash } from './lib/url';
+  import { fromHash, homeFromHash, homeToHash, toHash, type HomeState } from './lib/url';
   import { SCENES, type Scene, type View } from './scenes/scenes';
 
   const ALL_VIEWS: View[] = ['errors', 'network', 'signals', 'constellations', 'correlation'];
 
   const lab = new Lab();
   let scene = $state.raw<Scene | null>(SCENES[0]);
+  let home = $state.raw<HomeState | null>(homeFromHash(location.hash));
+  /** The opening plays only for a plain visit, not for a shared setup. */
+  const opening = homeFromHash(location.hash) !== null && !location.hash.includes('&');
+  let opened = $state(false);
   let copied = $state(false);
   let heading: HTMLHeadingElement | undefined = $state();
 
@@ -19,6 +25,13 @@
   const next = $derived(index >= 0 ? (SCENES[index + 1] ?? null) : null);
 
   function load() {
+    const wasHome = home !== null;
+    home = homeFromHash(location.hash);
+    if (home) {
+      lab.stopSweep();
+      return;
+    }
+    if (wasHome) opened = true;
     const target = fromHash(location.hash);
     scene = target.scene;
     lab.offered = target.scene
@@ -43,7 +56,7 @@
     };
   });
 
-  const hash = $derived(toHash(scene, lab.state));
+  const hash = $derived(home ? homeToHash(home) : toHash(scene, lab.state));
 
   let urlTimer: ReturnType<typeof setTimeout> | undefined;
   $effect(() => {
@@ -62,19 +75,27 @@
 </script>
 
 <svelte:head>
-  <title>{scene ? scene.title : 'Free lab'} | SameBand</title>
+  <title
+    >{home ? 'SameBand: CDMA you can see' : `${scene ? scene.title : 'Free lab'} | SameBand`}</title
+  >
 </svelte:head>
 
 <header>
   <div>
-    <p class="brand">SameBand</p>
-    <p>Several users, one band, the same moment. See how a receiver tells them apart.</p>
+    <p class="brand"><a href="#home">SameBand</a></p>
+    {#if !home}
+      <p>Several users, one band, the same moment. See how a receiver tells them apart.</p>
+    {/if}
   </div>
-  <nav aria-label="Scenes">
+  <nav aria-label="Scenes" class={{ home }}>
     <ol>
       {#each SCENES as s, i (s.id)}
         <li>
-          <a href={toHash(s)} title={s.title} aria-current={s === scene ? 'page' : undefined}>
+          <a
+            href={toHash(s)}
+            title={s.title}
+            aria-current={!home && s === scene ? 'page' : undefined}
+          >
             <span class="visually-hidden">Scene </span>{i + 1}<span class="visually-hidden">
               : {s.title}
             </span>
@@ -82,43 +103,55 @@
         </li>
       {/each}
     </ol>
-    <a class="lab-link" href="#lab" aria-current={scene ? undefined : 'page'}>Free lab</a>
+    <a class="lab-link" href="#lab" aria-current={home || scene ? undefined : 'page'}>Free lab</a>
   </nav>
 </header>
 
-<main>
-  <section class="panel side" aria-label={scene ? 'Scene' : 'Controls'}>
-    <h1 tabindex="-1" bind:this={heading}>{scene ? scene.title : 'Free lab'}</h1>
-    {#if scene}
-      {#each scene.text as paragraph (paragraph)}
-        <p>{paragraph}</p>
-      {/each}
-      <p class="task"><strong>Try it.</strong> {scene.task}</p>
-      <Controls {lab} only={scene.controls} />
-      <div class="steps">
-        {#if previous}<a class="button" href={toHash(previous)}>Back</a>{/if}
-        {#if next}
-          <a class="button primary" href={toHash(next)}>Next: {next.title}</a>
-        {:else}
-          <a class="button primary" href={toHash(null, lab.state)}>Continue in the free lab</a>
-        {/if}
-      </div>
-    {:else}
-      <Controls {lab} />
-    {/if}
-    <button onclick={copyLink}>{copied ? 'Link copied' : 'Copy link to this setup'}</button>
-  </section>
+{#if home}
+  <Home
+    {home}
+    opening={opening && !opened}
+    {copied}
+    onshare={copyLink}
+    onchange={(next) => (home = next)}
+  />
+{:else}
+  <main>
+    <section class="panel side" aria-label={scene ? 'Scene' : 'Controls'}>
+      <h1 tabindex="-1" bind:this={heading}>{scene ? scene.title : 'Free lab'}</h1>
+      {#if scene}
+        {#each scene.text as paragraph (paragraph)}
+          <p>{paragraph}</p>
+        {/each}
+        <p class="task"><strong>Try it.</strong> {scene.task}</p>
+        <Controls {lab} only={scene.controls} />
+        <Readout {lab} />
+        <div class="steps">
+          {#if previous}<a class="button" href={toHash(previous)}>Back</a>{/if}
+          {#if next}
+            <a class="button primary" href={toHash(next)}>Next: {next.title}</a>
+          {:else}
+            <a class="button primary" href={toHash(null, lab.state)}>Continue in the free lab</a>
+          {/if}
+        </div>
+      {:else}
+        <Controls {lab} />
+        <Readout {lab} />
+      {/if}
+      <button onclick={copyLink}>{copied ? 'Link copied' : 'Copy link to this setup'}</button>
+    </section>
 
-  <div class="views">
-    <Views {lab} views={scene?.views ?? ALL_VIEWS} />
-    <p class="soft">
-      Assumptions: {lab.state.delayChips === undefined
-        ? 'synchronous users'
-        : 'delays of whole chips'}, BPSK, additive white Gaussian noise, and a receiver that knows
-      codes, amplitudes and noise level exactly.
-    </p>
-  </div>
-</main>
+    <div class="views">
+      <Views {lab} views={scene?.views ?? ALL_VIEWS} />
+      <p class="soft">
+        Assumptions: {lab.state.delayChips === undefined
+          ? 'synchronous users'
+          : 'delays of whole chips'}, BPSK, additive white Gaussian noise, and a receiver that knows
+        codes, amplitudes and noise level exactly.
+      </p>
+    </div>
+  </main>
+{/if}
 
 <style>
   header,
@@ -141,6 +174,9 @@
     font-weight: 750;
     line-height: 1.2;
     letter-spacing: -0.02em;
+  }
+  .brand a {
+    text-decoration: none;
   }
   nav,
   ol {
@@ -174,6 +210,12 @@
     background: var(--ink);
     border-color: var(--ink);
     color: var(--surface);
+  }
+  /* On a phone the opening page starts with the demo; its links are below it. */
+  @media (max-width: 48rem) {
+    nav.home {
+      display: none;
+    }
   }
   @media (max-width: 30rem) {
     nav,

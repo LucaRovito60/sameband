@@ -15,6 +15,7 @@ export const STREAM = {
   training: 2,
   weights: 3,
   constellation: 4,
+  message: 5,
   noise: 1000,
 } as const;
 
