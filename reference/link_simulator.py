@@ -40,6 +40,22 @@ def demodulate(modulation, received):
     return np.stack(columns, axis=1).astype(int)
 
 
+def natural_mapping_block(modulation, ebn0_db, n_symbols, rng):
+    """Points numbered in binary order, decided by minimum distance. Returns (errors, bits)."""
+    k = BITS_PER_SYMBOL[modulation]
+    if modulation == "qpsk":
+        points = np.exp(1j * np.pi / 2 * np.arange(4))
+    else:
+        points = np.array([complex(i, q) for i in (-3, -1, 1, 3) for q in (-3, -1, 1, 3)])
+        points /= math.sqrt(10)
+    sent = rng.integers(0, len(points), size=n_symbols)
+    scale = math.sqrt(1 / (2 * k * 10 ** (ebn0_db / 10)))
+    noise = rng.normal(size=n_symbols) + 1j * rng.normal(size=n_symbols)
+    received = points[sent] + scale * noise
+    decided = np.abs(received[:, None] - points[None]).argmin(axis=1)
+    return sum(int(bin(x).count("1")) for x in (sent ^ decided).tolist()), k * n_symbols
+
+
 def awgn_block(modulation, ebn0_db, n_symbols, rng, fault=None):
     """Returns (errors, trials) of one block."""
     k = BITS_PER_SYMBOL[modulation]

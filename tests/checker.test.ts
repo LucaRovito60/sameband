@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { binomialTails, combineFisher } from '../src/core/checker/binomial';
-import { curvePValue, diagnose, FALSE_ALARM, type Point } from '../src/core/checker/diagnose';
+import {
+  curvePValue,
+  diagnose,
+  FALSE_ALARM,
+  tailsAgainst,
+  type Point,
+} from '../src/core/checker/diagnose';
 import {
   knownCauses,
   theoryCurve,
@@ -33,6 +39,7 @@ interface Setup {
 }
 interface Golden {
   awgn: { modulation: Modulation; ebN0Db: number; ber: number; ser: number }[];
+  natural: { modulation: Modulation; ebN0Db: number; ber: number }[];
   cdma: (Setup & { detector: LinearKind; ebN0Db: number; ber: number })[];
   binomial: { errors: number; trials: number; p: number; lower: number; upper: number }[];
   fisher: { p: number[]; combined: number }[];
@@ -68,6 +75,16 @@ describe('against the Python reference', () => {
       expect(relative(theory(c.ebN0Db), c.ber)).toBeLessThan(1e-9);
       const symbols = knownCauses(scenario, theory).find((x) => x.id === 'symbol-errors');
       if (symbols) expect(relative(symbols.curve(c.ebN0Db), c.ser)).toBeLessThan(1e-9);
+    }
+  });
+
+  it('QPSK and 16-QAM with natural binary mapping', () => {
+    for (const c of golden.natural) {
+      const scenario: Scenario = { kind: c.modulation };
+      const cause = knownCauses(scenario, theoryCurve(scenario)).find(
+        (x) => x.id === 'natural-mapping',
+      )!;
+      expect(relative(cause.curve(c.ebN0Db), c.ber)).toBeLessThan(1e-9);
     }
   });
 
@@ -142,6 +159,39 @@ describe('curves from the separate Python simulator', () => {
   }
 });
 
+describe('counts from libraries written by others', () => {
+  const runs: { modulation: Modulation; case: string; points: [number, number, number][] }[] =
+    load('external.json');
+  // Verdict and compatible causes, the same for QPSK and 16-QAM.
+  const expected: Record<string, string> = {
+    CommPy: 'incompatible: natural-mapping',
+    // Two differences at once, which no single known mistake explains.
+    'CommPy, Eb/N0 passed as SNR': 'incompatible: ',
+    'CommPy, points in Gray order': 'compatible: ',
+    komm: 'compatible: ',
+  };
+  for (const [name, answer] of Object.entries(expected)) {
+    it(name, () => {
+      const found = runs
+        .filter((r) => r.case === name)
+        .map(({ modulation, points }) => {
+          const { verdict, causes } = diagnose(
+            points.map(([ebN0Db, errors, bits]) => ({ ebN0Db, errors, bits })),
+            { kind: modulation },
+          );
+          return `${verdict}: ${causes
+            .filter((c) => c.compatible)
+            .map((c) => c.id)
+            .join()}`;
+        });
+      const right = found.filter((f) => f === answer).length;
+      console.log(`${name}: ${right} of ${found.length} "${answer}"`);
+      expect(found).toHaveLength(20);
+      expect(right).toBeGreaterThanOrEqual(18);
+    });
+  }
+});
+
 /** Bit errors of one 16-QAM symbol: two independent 4-level rails with Gray mapping. */
 function qam16Errors(rng: Rng, sigma: number): number {
   let errors = 0;
@@ -199,6 +249,37 @@ describe('false alarms on correct simulations', () => {
       expect(wilsonInterval(alarms, RUNS, Z_9999).low).toBeLessThan(FALSE_ALARM);
     });
   });
+});
+
+it('natural mapping is dropped at most 1% of the times when it is the truth', () => {
+  const rng = new Rng(2026, 61);
+  const scenario: Scenario = { kind: 'qpsk' };
+  const cause = knownCauses(scenario, theoryCurve(scenario)).find(
+    (c) => c.id === 'natural-mapping',
+  )!;
+  const RUNS = 3000;
+  let dropped = 0;
+  let naive = 0;
+  for (let run = 0; run < RUNS; run++) {
+    const points = [0, 1, 2, 3, 4].map((ebN0Db): Point => {
+      const sigma = Math.sqrt(1 / (2 * 10 ** (ebN0Db / 10)));
+      let errors = 0;
+      const symbols = 2000;
+      for (let i = 0; i < symbols; i++) {
+        const sent = rng.uint32() >>> 30;
+        const one = 1 + sigma * rng.gaussian() < 0;
+        const other = 1 + sigma * rng.gaussian() < 0;
+        const turn = one && other ? 2 : one ? 1 : other ? 3 : 0;
+        const wrong = sent ^ ((sent + turn) & 3);
+        errors += (wrong & 1) + (wrong >> 1);
+      }
+      return { ebN0Db, errors, bits: 2 * symbols };
+    });
+    if (curvePValue(tailsAgainst(points, cause.curve, cause.spread)) < FALSE_ALARM) dropped++;
+    if (curvePValue(tailsAgainst(points, cause.curve)) < FALSE_ALARM) naive++;
+  }
+  console.log(`natural mapping dropped ${dropped} times in ${RUNS}, ${naive} without correction`);
+  expect(wilsonInterval(dropped, RUNS, Z_9999).low).toBeLessThan(FALSE_ALARM);
 });
 
 it('the 95% interval of the offset covers the true one', () => {

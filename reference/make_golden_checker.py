@@ -47,6 +47,29 @@ def awgn_rates(modulation, ebn0_db):
     return bit_errors / len(points[0][0]), ser
 
 
+def natural_rate(modulation, ebn0_db):
+    """Bit error rate with points numbered in binary order, summed over decision regions."""
+    k = sim.BITS_PER_SYMBOL[modulation]
+    ebn0 = 10 ** (ebn0_db / 10)
+    differ = lambda a, b: bin(a ^ b).count("1")
+    if modulation == "qpsk":
+        q = ref.q_function(math.sqrt(2 * ebn0))
+        turn = [0, q * (1 - q), q * q, q * (1 - q)]  # quarter turns from the sent point
+        return sum(differ(s, (s + t) % 4) * turn[t] for s in range(4) for t in range(4)) / 4 / k
+    sigma = math.sqrt(10 / (2 * k * ebn0))
+    total = 0.0
+    for sent in range(4):
+        for got in range(4):
+            if got == sent:
+                continue
+            distance = 2 * abs(got - sent)
+            p = ref.q_function((distance - 1) / sigma)
+            if got not in (0, 3):
+                p -= ref.q_function((distance + 1) / sigma)
+            total += p * differ(sent, got)
+    return total / 4 / 2
+
+
 def cdma_rate(chips, amplitudes, user, detector, ebn0_db):
     codes = chips / math.sqrt(chips.shape[0])
     r = codes.T @ codes
@@ -154,8 +177,22 @@ def main():
                 block = lambda db: sim.cdma_block(chips, amplitudes, user, detector, db, 10_000, rng, fault)
                 simulated.append({"detector": detector, "fault": fault, "points": sim.run(block, range(0, 9, 2))})
 
+    # A generator of their own, so that the curves above keep their values.
+    rng = np.random.default_rng(SEED + 3)
+    natural = []
+    for modulation, grid in (("qpsk", range(0, 9, 2)), ("qam16", range(0, 11, 2))):
+        for ebn0_db in (-8, 0, 6, 12):
+            natural.append({
+                "modulation": modulation, "ebN0Db": ebn0_db, "ber": natural_rate(modulation, ebn0_db),
+            })
+        for _ in range(20):
+            block = lambda db: sim.natural_mapping_block(modulation, db, 10_000, rng)
+            simulated.append({
+                "modulation": modulation, "fault": "natural-mapping", "points": sim.run(block, grid),
+            })
+
     write("checker.json", {
-        "awgn": awgn, "cdma": cdma, "binomial": binomial, "fisher": combined,
+        "awgn": awgn, "natural": natural, "cdma": cdma, "binomial": binomial, "fisher": combined,
         "setup": {"chips": chips.tolist(), "amplitudes": amplitudes, "user": user},
     })
     write_compact(simulated)

@@ -21,7 +21,13 @@ export type Scenario =
 export type Curve = (ebN0Db: number) => number;
 
 export type CauseId =
-  'es-n0' | 'noise-double' | 'noise-half' | 'symbol-errors' | 'per-chip' | 'gain-lost';
+  | 'es-n0'
+  | 'noise-double'
+  | 'noise-half'
+  | 'symbol-errors'
+  | 'natural-mapping'
+  | 'per-chip'
+  | 'gain-lost';
 
 /** A known mistake, as the exact curve that a simulator with that mistake produces. */
 export interface Cause {
@@ -29,6 +35,8 @@ export interface Cause {
   /** How far it moves the curve in dB, positive when worse; null when it is not a shift. */
   shiftDb: number | null;
   curve: Curve;
+  /** Variance of the error count over the binomial one, where errors come in groups. */
+  spread?: Curve;
 }
 
 const BITS_PER_SYMBOL: Record<Modulation, number> = { bpsk: 1, qpsk: 2, qam16: 4 };
@@ -48,6 +56,32 @@ function serAwgn(modulation: 'qpsk' | 'qam16', ebN0Db: number): number {
   const q =
     modulation === 'qpsk' ? qFunction(Math.sqrt(2 * ebN0)) : 1.5 * qFunction(Math.sqrt(0.8 * ebN0));
   return q * (2 - q);
+}
+
+/**
+ * Points numbered in natural binary order: around the circle for QPSK, along
+ * each axis for 16-QAM. Crossing from 01 to 10 costs two bits, so errors come
+ * in pairs: `spread` is the variance of the count over the binomial one.
+ */
+function naturalMapping(
+  modulation: 'qpsk' | 'qam16',
+  ebN0Db: number,
+): { ber: number; spread: number } {
+  const ebN0 = 10 ** (ebN0Db / 10);
+  // Mean and mean square of the wrong bits in a pair decided together.
+  let mean: number;
+  let square: number;
+  if (modulation === 'qpsk') {
+    const q = qFunction(Math.sqrt(2 * ebN0));
+    mean = q * (3 - 2 * q);
+    square = q * (5 - 4 * q);
+  } else {
+    const a = Math.sqrt(0.8 * ebN0);
+    const [q1, q3, q5] = [qFunction(a), qFunction(3 * a), qFunction(5 * a)];
+    mean = (4 * q1 - q3 + q5) / 2;
+    square = (6 * q1 - 3 * q3 + 3 * q5) / 2;
+  }
+  return { ber: mean / 2, spread: (square - mean * mean) / (mean * (1 - mean / 2)) };
 }
 
 /** Remembers values: the same Eb/N0 comes back many times while an offset is searched. */
@@ -90,11 +124,20 @@ export function knownCauses(scenario: Scenario, theory: Curve): Cause[] {
   const causes: Cause[] = [];
   if (scenario.kind === 'qpsk' || scenario.kind === 'qam16') {
     const { kind } = scenario;
-    causes.push(shifted('es-n0', toDb(BITS_PER_SYMBOL[kind])), {
-      id: 'symbol-errors',
-      shiftDb: null,
-      curve: (ebN0Db) => serAwgn(kind, ebN0Db),
-    });
+    causes.push(
+      shifted('es-n0', toDb(BITS_PER_SYMBOL[kind])),
+      {
+        id: 'symbol-errors',
+        shiftDb: null,
+        curve: (ebN0Db) => serAwgn(kind, ebN0Db),
+      },
+      {
+        id: 'natural-mapping',
+        shiftDb: null,
+        curve: (ebN0Db) => naturalMapping(kind, ebN0Db).ber,
+        spread: (ebN0Db) => naturalMapping(kind, ebN0Db).spread,
+      },
+    );
   }
   causes.push(shifted('noise-double', toDb(2)), shifted('noise-half', -toDb(2)));
   if (scenario.kind === 'cdma' && scenario.s.rows > 1) {

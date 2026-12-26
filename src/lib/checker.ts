@@ -242,6 +242,11 @@ export function describeCause(id: CauseId, scenario: Scenario): { name: string; 
         name: 'Symbol errors reported as bit errors',
         look: 'The counts match wrong symbols over symbols sent. Compare bits with bits, and divide by the number of bits.',
       };
+    case 'natural-mapping':
+      return {
+        name: 'Natural binary mapping instead of Gray',
+        look: 'Neighbouring points should differ in one bit. If they are numbered 00, 01, 10, 11 in order, some differ in two. This may be a choice and not a mistake.',
+      };
     case 'per-chip':
       return {
         name: 'Eb/N0 applied to a single chip',

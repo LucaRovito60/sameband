@@ -74,8 +74,22 @@ export function curvePValue(tails: readonly Tails[]): number {
   return Math.min(1, 2 * Math.min(worst, drift));
 }
 
-const tailsAgainst = (points: readonly Point[], curve: Curve) =>
-  points.map(({ ebN0Db, errors, bits }) => binomialTails(errors, bits, safeRate(curve(ebN0Db))));
+/**
+ * Tails of every point against a curve. When errors come in groups, the counts
+ * are worth fewer independent bits: both are divided by the extra variance, and
+ * rounded towards agreement.
+ */
+export const tailsAgainst = (points: readonly Point[], curve: Curve, spread?: Curve): Tails[] =>
+  points.map(({ ebN0Db, errors, bits }) => {
+    const p = safeRate(curve(ebN0Db));
+    const factor = spread ? spread(ebN0Db) : 1;
+    if (!(factor > 1)) return binomialTails(errors, bits, p);
+    const trials = Math.ceil(bits / factor);
+    return {
+      lower: binomialTails(Math.min(trials, Math.ceil(errors / factor)), trials, p).lower,
+      upper: binomialTails(Math.floor(errors / factor), trials, p).upper,
+    };
+  });
 
 /** Minus twice the log-likelihood ratio between the measured rates and a curve. */
 function deviance(points: readonly Point[], curve: Curve): number {
@@ -162,7 +176,7 @@ export function diagnose(points: readonly Point[], scenario: Scenario): Diagnosi
     points: checked,
     offset,
     causes: knownCauses(scenario, theory).map((cause) => {
-      const causeP = curvePValue(tailsAgainst(points, cause.curve));
+      const causeP = curvePValue(tailsAgainst(points, cause.curve, cause.spread));
       return { ...cause, p: causeP, compatible: causeP >= FALSE_ALARM };
     }),
     theory,

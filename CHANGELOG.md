@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- BER checker: natural binary mapping is among the known causes, with a correction for errors that come in pairs.
+- BER checker: tested on counts from two libraries written by others, CommPy and komm.
+
 ## 0.2.0
 
 - BER checker: paste Eb/N0, errors and bits from your own simulation (BPSK, QPSK, 16-QAM, or synchronous CDMA with your codes) and get a statistical verdict, the offset in dB and the known mistakes compatible with the counts. Links, CSV and JSON.

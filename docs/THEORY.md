@@ -167,15 +167,29 @@ With another seed the last row gave 33 (1.1%).
 
 **Known mistakes.** Each one is an exact curve, tested like the theory. All those with p ≥ 1% are shown, so the true one is dropped at most once in 100 times.
 
-| Mistake                              | Effect on the curve                  |
-| ------------------------------------ | ------------------------------------ |
-| Eb/N0 used as Es/N0                  | worse by `10 log₁₀(bits per symbol)` |
-| Noise variance times or over 2       | worse or better by 3.01 dB           |
-| Symbol errors reported as bit errors | symbol error rate in place of BER    |
-| Eb/N0 applied to a single chip       | better by `10 log₁₀ N`               |
-| Noise scaled for chips of power 1    | worse by `10 log₁₀ N`                |
+| Mistake                                | Effect on the curve                                      |
+| -------------------------------------- | -------------------------------------------------------- |
+| Eb/N0 used as Es/N0                    | worse by `10 log₁₀(bits per symbol)`                     |
+| Noise variance times or over 2         | worse or better by 3.01 dB                               |
+| Symbol errors reported as bit errors   | symbol error rate in place of BER                        |
+| Natural binary mapping instead of Gray | about 1.5 times (QPSK) or 1.33 times (16-QAM) the errors |
+| Eb/N0 applied to a single chip         | better by `10 log₁₀ N`                                   |
+| Noise scaled for chips of power 1      | worse by `10 log₁₀ N`                                    |
 
 With MMSE, the wrong noise level is assumed to reach the detector too. The tests switch on each mistake in a separate Python simulator (`reference/link_simulator.py`) that contains no error-rate formula. Some mistakes give identical curves, such as the first two for QPSK: the checker shows both.
+
+**Natural binary mapping.** If the points are numbered 00, 01, 10, 11 in order, some neighbours differ in two bits. With `q = Q(√(2γ))`, QPSK then has `P = 1.5 q − q²`; 16-QAM has `P = Q(a) − ¼ Q(3a) + ¼ Q(5a)`. Errors come in pairs, so the count varies up to 1.67 times (QPSK) or 1.5 times (16-QAM) more than a binomial. The test divides errors and bits by this factor. Without the correction the true answer would be dropped in 224 of 3,000 curves; with it, in 16.
+
+**Libraries written by others.** The checker was also tried on counts from two open-source libraries, with 10 seeds for QPSK and 10 for 16-QAM (`reference/external_libraries.py`).
+
+| Simulator                                       | Answer                                       | Runs     |
+| ----------------------------------------------- | -------------------------------------------- | -------- |
+| komm 0.38.0, Gray labels                        | compatible                                   | 20 of 20 |
+| CommPy 0.6.0, as documented                     | not compatible; natural mapping fits         | 20 of 20 |
+| CommPy 0.6.0, points put in Gray order          | compatible                                   | 20 of 20 |
+| CommPy 0.6.0, Eb/N0 passed where it expects SNR | not compatible; no single known mistake fits | 20 of 20 |
+
+CommPy is not wrong: its noise level is right, and its modems simply number the points in binary order. This cause was missing from the list until this trial, and the checker had answered that no known mistake explained the counts.
 
 **Example.** QPSK at 0 dB, 3,272 errors in 20,000 bits: 16.4%, against 7.9% in theory. With 3.01 dB less, `Q(√(2 · 0.5)) = Q(1) = 15.9%`, which is compatible.
 

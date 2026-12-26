@@ -145,6 +145,48 @@
    "ser": 1.1052801465477296e-05
   }
  ],
+ "natural": [
+  {
+   "modulation": "qpsk",
+   "ebN0Db": -8,
+   "ber": 0.3478665710459147
+  },
+  {
+   "modulation": "qpsk",
+   "ebN0Db": 0,
+   "ber": 0.11178864515305174
+  },
+  {
+   "modulation": "qpsk",
+   "ebN0Db": 6,
+   "ber": 0.0035767322385449217
+  },
+  {
+   "modulation": "qpsk",
+   "ebN0Db": 12,
+   "ber": 1.3509015444834953e-08
+  },
+  {
+   "modulation": "qam16",
+   "ebN0Db": -8,
+   "ber": 0.334590761819147
+  },
+  {
+   "modulation": "qam16",
+   "ebN0Db": 0,
+   "ber": 0.1846363580269607
+  },
+  {
+   "modulation": "qam16",
+   "ebN0Db": 6,
+   "ber": 0.03716173099680281
+  },
+  {
+   "modulation": "qam16",
+   "ebN0Db": 12,
+   "ber": 0.00018487825175015873
+  }
+ ],
  "cdma": [
   {
    "chips": [
