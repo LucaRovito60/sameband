@@ -1,4 +1,6 @@
 import { correlationMatrix, GOLD_LENGTH, goldCodes, randomCodes, walshCodes } from './codes';
+import { delayCodes } from './delays';
+import type { Jammer } from './jammer';
 import { at, zeros, type Matrix } from './matrix';
 import { Rng } from './rng';
 
@@ -23,6 +25,12 @@ export interface LinkConfig {
   /** Received amplitude of each user in dB, relative to user 1 (index 0). */
   amplitudesDb: number[];
   seed: number;
+  /** How late every user but user 1 is, in chips. */
+  delayChips?: number;
+  /** Mean power of a narrowband jammer relative to user 1, in dB, before despreading. */
+  jammerDb?: number;
+  /** Jammer frequency in cycles per bit. */
+  jammerFrequency?: number;
 }
 
 export interface Link {
@@ -32,18 +40,19 @@ export interface Link {
   r: Matrix;
   /** Diagonal of A. */
   amplitudes: number[];
+  jammer: Jammer | null;
 }
 
 /**
- * Walsh codes with the all-ones code moved last: it does not spread at all, so
- * user k gets code k + 1 and only a full band uses code 0.
+ * Walsh codes with codes 0 and 1 moved last. Code 0 (all ones) does not spread at
+ * all and code 1 (+-+-...) is a square wave, whose energy sits on a few lines.
  */
 function spreadingWalshCodes(nChips: number, nUsers: number): Matrix {
   if (nUsers > nChips) throw new RangeError('At most N orthogonal codes of length N exist');
   const all = walshCodes(nChips, nChips);
   const s = zeros(nChips, nUsers);
   for (let i = 0; i < nChips; i++) {
-    for (let k = 0; k < nUsers; k++) s.data[i * nUsers + k] = at(all, i, (k + 1) % nChips);
+    for (let k = 0; k < nUsers; k++) s.data[i * nUsers + k] = at(all, i, (k + 2) % nChips);
   }
   return s;
 }
@@ -56,9 +65,22 @@ export function buildLink(config: LinkConfig): Link {
     if (config.nChips !== GOLD_LENGTH) throw new RangeError('Gold codes here have length 31');
     s = goldCodes(nUsers);
   } else s = randomCodes(config.nChips, nUsers, new Rng(config.seed, STREAM.codes));
-  return {
-    s,
-    r: correlationMatrix(s),
-    amplitudes: config.amplitudesDb.map((db) => 10 ** (db / 20)),
-  };
+  let amplitudes = config.amplitudesDb.map((db) => 10 ** (db / 20));
+  const delay = config.delayChips ?? 0;
+  if (delay > 0) {
+    const late = delayCodes(
+      s,
+      amplitudes.map((_, k) => (k === 0 ? 0 : delay)),
+    );
+    s = late.s;
+    amplitudes = late.userOf.map((k) => amplitudes[k]);
+  }
+  const jammer =
+    config.jammerDb === undefined
+      ? null
+      : {
+          power: (amplitudes[0] ** 2 / s.rows) * 10 ** (config.jammerDb / 10),
+          frequency: config.jammerFrequency ?? 0,
+        };
+  return { s, r: correlationMatrix(s), amplitudes, jammer };
 }

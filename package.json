@@ -15,7 +15,7 @@
     "test": "vitest run",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && eslint . && prettier --check .",
     "format": "prettier --write .",
-    "golden": "PATH=\"$PWD/.venv/bin:$PATH\" python3 reference/make_golden.py",
+    "golden": "PATH=\"$PWD/.venv/bin:$PATH\" python3 reference/make_golden.py && PATH=\"$PWD/.venv/bin:$PATH\" python3 reference/make_golden_extensions.py",
     "reference": "PATH=\"$PWD/.venv/bin:$PATH\" python3 reference/mud_reference.py"
   },
   "devDependencies": {

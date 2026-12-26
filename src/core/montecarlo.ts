@@ -1,5 +1,6 @@
 import { drawBits, matchedFilterBank, receive } from './channel';
 import type { Detector } from './detectors';
+import { jammerSource } from './jammer';
 import type { Link } from './link';
 import type { Rng } from './rng';
 
@@ -33,6 +34,7 @@ export class BerSimulation {
   private readonly decisions: Int8Array;
   private readonly r: Float64Array;
   private readonly y: Float64Array;
+  private readonly jam: ReturnType<typeof jammerSource> | null;
 
   constructor(
     private readonly link: Link,
@@ -47,6 +49,7 @@ export class BerSimulation {
     this.decisions = new Int8Array(nUsers);
     this.r = new Float64Array(link.s.rows);
     this.y = new Float64Array(nUsers);
+    this.jam = link.jammer && jammerSource(link.jammer, link.s.rows);
   }
 
   get done(): boolean {
@@ -55,7 +58,7 @@ export class BerSimulation {
 
   /** Simulates one block of bit intervals for the detectors still running. */
   runBlock(): void {
-    const { link, sigma, detectors, tallies, bits, decisions, r, y, rng } = this;
+    const { link, sigma, detectors, tallies, bits, decisions, r, y, rng, jam } = this;
     const running = detectors.flatMap((detect, i) =>
       tallies[i].done ? [] : [{ detect, tally: tallies[i] }],
     );
@@ -64,6 +67,7 @@ export class BerSimulation {
     for (let n = 0; n < nBits; n++) {
       drawBits(rng, bits);
       receive(link.s, link.amplitudes, bits, sigma, rng, r);
+      jam?.(r, rng);
       matchedFilterBank(link.s, r, y);
       for (const { detect, tally } of running) {
         detect(y, decisions);

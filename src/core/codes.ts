@@ -87,9 +87,9 @@ export function correlationMatrix(s: Matrix): Matrix {
   for (let j = 0; j < nUsers; j++) {
     for (let k = j; k < nUsers; k++) {
       let rho = 0;
-      // Chips have equal magnitude: counting signs keeps R exact.
+      // Chips are +-1/sqrt(N), or 0 where a delayed user is silent: counting signs keeps R exact.
       for (let i = 0; i < nChips; i++) {
-        rho += s.data[i * nUsers + j] * s.data[i * nUsers + k] > 0 ? 1 : -1;
+        rho += Math.sign(s.data[i * nUsers + j] * s.data[i * nUsers + k]);
       }
       r.data[j * nUsers + k] = r.data[k * nUsers + j] = rho / nChips;
     }

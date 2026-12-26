@@ -42,10 +42,13 @@ export function berSingleUser(amplitude: number, sigma: number): number {
   return qFunction(amplitude / sigma);
 }
 
+const PHASES = 512;
+
 /**
  * Exact BER of user k with the linear detector sgn(M y). The output is
  * m_k^T R A b + m_k^T z, with noise variance sigma^2 m_k^T R m_k; the error
  * probability is averaged over the 2^(K-1) equiprobable interfering patterns.
+ * A jammer adds `swing` cos(theta) to the output, averaged over a uniform phase.
  */
 export function berLinear(
   m: Matrix,
@@ -53,6 +56,7 @@ export function berLinear(
   amplitudes: ArrayLike<number>,
   sigma: number,
   k: number,
+  swing = 0,
 ): number {
   const nUsers = r.rows;
   const gain = new Float64Array(nUsers); // m_k^T R
@@ -77,8 +81,16 @@ export function berLinear(
     count *= 2;
   }
   let sum = 0;
-  for (const mean of means) sum += qFunction(mean / noiseStd);
-  return sum / means.length;
+  if (swing === 0) {
+    for (const mean of means) sum += qFunction(mean / noiseStd);
+    return sum / means.length;
+  }
+  // Midpoint rule over half a turn: the integrand is smooth and periodic, so it converges fast.
+  for (let i = 0; i < PHASES; i++) {
+    const shift = swing * Math.cos((Math.PI * (i + 0.5)) / PHASES);
+    for (const mean of means) sum += qFunction((mean + shift) / noiseStd);
+  }
+  return sum / means.length / PHASES;
 }
 
 /** Decorrelator, closed form: Q(A_k / (sigma sqrt([R^-1]_kk))). Independent of the other amplitudes. */
