@@ -1,45 +1,86 @@
 # SameBand
 
-**CDMA you can see.** An interactive lab that runs entirely in your browser: several users transmit at the same time on the same band, the simple receiver breaks, and multiuser detection fixes it. Every curve is checked against theory.
+[![CI](https://github.com/LucaRovito60/sameband/actions/workflows/ci.yml/badge.svg)](https://github.com/LucaRovito60/sameband/actions/workflows/ci.yml)
 
-> Draft README. Demo link, GIF and badges are added at release (see the roadmap).
+**CDMA you can see.** Several users transmit at the same moment on the same band. The simple receiver breaks when one of them is much stronger, and multiuser detection fixes it. SameBand shows how, in your browser, and checks every curve that has a formula against that formula.
+
+**[Open the lab](https://lucarovito60.github.io/sameband/)**
+
+![As users 2, 3 and 4 grow up to 20 dB stronger, the matched filter goes from misreading 1 bit in 98 of user 1 to 1 in 3.5, while the decorrelator stays at 1 in 610 and successive interference cancellation reaches 1 in 1,300.](docs/near-far.gif)
 
 ## What you can do
 
+- Follow six short scenes, from one user alone to a neural network against the optimal detector.
 - Put up to 16 users on the same band and watch their chips add up.
 - Make one user 20 dB stronger and see the weak one drown: the **near-far problem**.
-- Switch detector and watch the bit error rate change: matched filter, decorrelator, MMSE, successive interference cancellation, the optimal detector, and a small neural network trained live in the page.
-- Share any configuration as a link.
+- Train a small neural network in the page, in about ten seconds, and compare it with the classical detectors.
+- Share any setup as a link. The same link gives the same numbers on every machine.
+
+## The detectors
+
+`y` is the output of the matched filters, `R` the correlations between codes, `A` the amplitudes, `σ²` the noise variance.
+
+| Detector                             | How it decides                                     | What it costs                                                 |
+| ------------------------------------ | -------------------------------------------------- | ------------------------------------------------------------- |
+| Matched filter                       | sign of `y`                                        | Ignores the other users, so strong ones drown weak ones       |
+| Decorrelator                         | sign of `R⁻¹ y`                                    | Removes all interference, amplifies the noise                 |
+| MMSE                                 | sign of `(R + σ² A⁻²)⁻¹ y`                         | Needs amplitudes and noise level                              |
+| Successive interference cancellation | strongest user first, subtract, repeat             | Works when powers differ, loses its advantage when they don't |
+| Optimal (joint maximum likelihood)   | tries all `2^K` combinations of bits               | Exponential in the number of users: limited to 10 here        |
+| Neural network                       | two hidden layers of 32, trained on simulated bits | Valid only for the codes and powers it was trained on         |
+
+The neural network is here to be compared, not to win. In the near-far scene it comes close to the optimal detector, and it can't be expected to beat it.
 
 ## Verified against theory
 
-In the built-in near-far scenario (4 users, length-15 random codes, one user 20 dB above the weakest, Eb/N0 = 7 dB for the weak user), the weak user's bit error rate is:
+The near-far scenario: 4 users, random codes of length 15, amplitudes 1, 2, 4 and 10, Eb/N0 = 7 dB for the weakest user. Its bit error rate, from the Python reference:
 
-| Detector                             | BER    |
-| ------------------------------------ | ------ |
-| Single-user bound                    | 7.7e-4 |
-| Matched filter                       | 2.9e-1 |
-| Decorrelator                         | 1.7e-3 |
-| MMSE                                 | 1.7e-3 |
-| Successive interference cancellation | 7.6e-4 |
-| Optimal (maximum likelihood)         | 7.6e-4 |
+| Detector                             | BER    | Source                     |
+| ------------------------------------ | ------ | -------------------------- |
+| Alone on the channel                 | 7.7e-4 | closed form                |
+| Matched filter                       | 2.9e-1 | closed form                |
+| Decorrelator                         | 1.7e-3 | closed form                |
+| MMSE                                 | 1.7e-3 | closed form                |
+| Successive interference cancellation | 7.6e-4 | simulation, 1,000,000 bits |
+| Optimal (joint maximum likelihood)   | 7.6e-4 | simulation, 1,000,000 bits |
 
-These numbers come from the Python reference and are reproduced by the test suite:
+How the numbers are checked:
 
-```
-python3 reference/mud_reference.py
-```
+- **Two implementations.** The Python reference and the TypeScript core are written separately. Tests compare them through stored values, to a relative error of 1e-9 where there is no randomness.
+- **Simulation against formulas.** For the linear detectors, the closed form must fall inside the 99.99% confidence interval of the simulation.
+- **Error bars on screen.** Every simulated point shows its 95% interval. Points with too few errors are drawn as upper limits.
 
-Closed-form error probabilities are compared with Monte Carlo estimates inside confidence intervals. The Python reference and the TypeScript core are written independently and compared through golden files.
+The theory is in [docs/THEORY.md](docs/THEORY.md) and the sources, with what was checked of each, in [docs/REFERENCES.md](docs/REFERENCES.md).
 
 ## Assumptions
 
-Synchronous users, BPSK, additive white Gaussian noise, known codes and amplitudes at the receiver. Results change outside these assumptions, and the app says so where it matters.
+Synchronous users, BPSK, additive white Gaussian noise, and a receiver that knows codes, amplitudes and noise level exactly. Real systems have delays, fading and estimation errors, and the results change there.
 
-## Stack
+## Run it
 
-Vite, Svelte, TypeScript. No backend, no tracking, no dependencies in the signal-processing core. The neural network is written by hand.
+Node 22 or later:
+
+```
+npm ci
+npm run dev
+npm test
+```
+
+The Python reference needs NumPy:
+
+```
+python3 -m venv .venv
+.venv/bin/pip install -r reference/requirements.txt
+npm run reference
+npm run golden
+```
+
+`reference` runs its self-check and `golden` rewrites the values used by the tests.
+
+## How it is built
+
+Vite, Svelte and TypeScript. The signal processing and the neural network in `src/core/` are written by hand with no dependencies. Simulation and training run in Web Workers. There is no server and no tracking.
 
 ## License
 
-MIT
+[MIT](LICENSE)
