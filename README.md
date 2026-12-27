@@ -117,6 +117,10 @@ npm run golden
 
 Vite, Svelte and TypeScript. The signal processing and the neural network in `src/core/` are written by hand with no dependencies. Simulation and training run in Web Workers. There is no server and no tracking.
 
+## How it was made
+
+Built with Claude, an AI assistant, which wrote nearly all of the code, the tests and the text, the Python reference included. Luca Rovito chose what to build, what to check and what to publish. Both implementations come from the same assistant, so their agreement catches slips, not a misunderstanding they share: the formulas and the real recordings are the stronger check.
+
 ## Related work
 
 - [Pseudorange](https://github.com/BeastBoyyy/pseudorange): a GPS receiver in Rust and WebAssembly that computes position, velocity and time in the browser, also on the recording by Daniel Estévez used here. If you want a receiver, look there. SameBand is about seeing why it works.
