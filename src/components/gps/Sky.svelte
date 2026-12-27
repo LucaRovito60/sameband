@@ -119,7 +119,11 @@
       ctx.fill();
       ctx.font = `700 14px ${getComputedStyle(ctx.canvas).fontFamily}`;
       const text = String(s.prn);
-      ctx.fillText(text, x - ctx.measureText(text).width / 2, y - 10);
+      // Outwards, away from the antenna, so that neighbours do not cover each other.
+      const away = Math.hypot(x - target[0], y - target[1]) || 1;
+      ctx.textAlign = 'center';
+      ctx.fillText(text, x + ((x - target[0]) / away) * 17, y + ((y - target[1]) / away) * 17 + 5);
+      ctx.textAlign = 'start';
     });
     ctx.fillStyle = c['--ink'];
     ctx.beginPath();

@@ -12,6 +12,7 @@
   } from '../../core/gps/message';
   import { fetchRecording } from '../../lib/recordings';
   import { Receiver } from '../../lib/receiver.svelte';
+  import { rememberGps } from '../../lib/url';
   import { readColors } from '../../lib/theme.svelte';
   import Canvas from '../Canvas.svelte';
   import CopyLink from './CopyLink.svelte';
@@ -56,6 +57,7 @@
       subframe = findSubframe(read.bits);
       if (!subframe) throw new Error('The message did not pass its own check');
       stage = 'open';
+      rememberGps('clock');
       play();
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);

@@ -55,9 +55,16 @@ export const RECORDINGS = {
   dishLong: { file: 'dish-3s.i1', format: 'i1', sampleRateHz: 2e6 },
 } as const;
 
+/** Fetches a file of public/gps, with an error that says what to do. */
+export async function download(file: string): Promise<Response> {
+  const response = await fetch(`./gps/${file}`).catch(() => null);
+  if (!response?.ok) {
+    throw new Error('The recording did not download. Check the connection and try again.');
+  }
+  return response;
+}
+
 export async function fetchRecording(name: keyof typeof RECORDINGS): Promise<Samples> {
   const { file, format, sampleRateHz } = RECORDINGS[name];
-  const response = await fetch(`./gps/${file}`);
-  if (!response.ok) throw new Error(`The recording did not download (${response.status})`);
-  return decode(await response.arrayBuffer(), format, sampleRateHz);
+  return decode(await (await download(file)).arrayBuffer(), format, sampleRateHz);
 }

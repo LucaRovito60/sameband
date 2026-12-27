@@ -21,7 +21,7 @@
       if (gone) state = ', removed';
       else if (found) state = `, found, ${level!.toFixed(1)} dB`;
       else if (level !== undefined) state = ', not found';
-      const text = gone ? 'removed' : found ? `${level!.toFixed(1)} dB` : ' ';
+      const text = gone ? 'removed' : found ? level!.toFixed(1) : ' ';
       const kind = { found, gone, tried: level !== undefined };
       return { prn, text, kind, label: `Satellite ${prn}${state}` };
     }),
@@ -51,6 +51,7 @@
     {/if}
   {/each}
 </div>
+<p class="note" aria-hidden="true">Levels in dB above the typical level</p>
 
 <style>
   .grid {

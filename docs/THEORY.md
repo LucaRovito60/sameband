@@ -220,6 +220,15 @@ GPS satellites share one frequency and are told apart by their codes: DS-CDMA, w
 
 **The bar.** Nine Gold codes of the same family that belong to no GPS satellite go through the same search. A satellite counts as found if it beats the best of them by 3 dB. The margin is the same in every scene: the bar moves with the interference, the rule does not.
 
+**Burying it.** White Gaussian noise is added until the total power of the recording is up to 15 dB higher, and satellite 12 is looked for at its own Doppler shift with 1 to 32 periods. More periods do not raise the peak above the typical level: they calm the noise, so that the best wrong code falls and the margin grows. The satellite counts as found if its highest point is within one sample of the right delay and beats the best of the nine unused codes by 3 dB. How often that happens, over 200 draws of noise:
+
+| Noise added | 1 ms | 2 ms | 5 ms | 10 ms | 20 ms | 32 ms |
+| ----------- | ---- | ---- | ---- | ----- | ----- | ----- |
+| 6 dB        | 14%  | 92%  | 100% | 100%  | 100%  | 100%  |
+| 9 dB        | 0%   | 14%  | 83%  | 100%  | 100%  | 100%  |
+| 12 dB       | 0%   | 0%   | 8%   | 51%   | 97%   | 100%  |
+| 15 dB       | 0%   | 0%   | 0%   | 3%    | 4%    | 15%   |
+
 **Removing a satellite.** This is successive interference cancellation on a real signal. The Doppler shift is refined from the phase of the correlations, the delay by making an early and a late copy of the code equally strong. Then, for every code period, one complex amplitude is estimated and the replica subtracted. A real receiver rounds the edges of the chips, so the same is done with copies half a chip early and late. On 100 ms of the dish recording:
 
 |                           | Before      | After                            |

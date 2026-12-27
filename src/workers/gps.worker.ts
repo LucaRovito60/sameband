@@ -1,4 +1,5 @@
 import { Acquisition, type Samples } from '../core/gps/acquisition';
+import { addNoise, matches } from '../core/gps/bury';
 import { caCode, unusedCodes } from '../core/gps/cacode';
 import { cancelSatellite } from '../core/gps/cancel';
 import { follow } from '../core/gps/message';
@@ -38,6 +39,17 @@ function run(request: GpsRequest): unknown {
     return null;
   }
   if (!samples || !acquisition) throw new Error('No recording is loaded');
+  if (request.type === 'bury') {
+    const { columns, dopplerHz } = request;
+    const noisy = addNoise(samples, request.noiseDb, request.seed);
+    return matches(noisy, request.codes.map(chips), dopplerHz).map((code) =>
+      code.map(({ heights, ...rest }) => {
+        const into = new Float32Array(columns);
+        squeeze(heights, 0, columns, into);
+        return { ...rest, heights: into };
+      }),
+    );
+  }
   const code = chips(request.code);
   switch (request.type) {
     case 'search': {

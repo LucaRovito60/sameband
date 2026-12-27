@@ -10,13 +10,14 @@
 
 This is a real recording, and every step runs in the page. Satellite 6 is far louder than the others. We know its code, so its signal can be measured, rebuilt and subtracted, and three more satellites clear the same bar.
 
-## Five things to try on real GPS signals
+## Six things to try on real GPS signals
 
 1. **Find a satellite.** Slide its code along 10 thousandths of a second of radio and watch the peak grow. Then try [a wrong code](https://lucarovito60.github.io/sameband/#gps): same recording, same scale, nothing there.
-2. **[Remove the loudest one](https://lucarovito60.github.io/sameband/#gps=loudest)**: successive interference cancellation, the cure for the near-far problem, on a real signal.
-3. **[Find the satellite that is wrong](https://lucarovito60.github.io/sameband/#gps=wrong-one).** Seven satellites disagree by 134 m. Leave the right one out and the other six agree to 0.7 m.
-4. **[Ask a satellite what time it is](https://lucarovito60.github.io/sameband/#gps=clock)**, and see the bits that say so.
-5. **Open your own recording** from any software radio. The file never leaves your device.
+2. **[Bury it, then dig it out](https://lucarovito60.github.io/sameband/#gps=bury&noise=12&ms=1).** Add up to 15 dB of noise to the recording and lose the satellite. Listen for more milliseconds and it comes back.
+3. **[Remove the loudest one](https://lucarovito60.github.io/sameband/#gps=loudest)**: successive interference cancellation, the cure for the near-far problem, on a real signal.
+4. **[Find the satellite that is wrong](https://lucarovito60.github.io/sameband/#gps=wrong-one).** Seven satellites disagree by 134 m. Leave the right one out and the other six agree to 0.7 m. It locates the antenna that made the recording, not you, and the page names only the area.
+5. **[Ask a satellite what time it is](https://lucarovito60.github.io/sameband/#gps=clock)**, and see the bits that say so.
+6. **Open your own recording** from any software radio. The file never leaves your device.
 
 A satellite counts as found only if it beats, by 3 dB, the best of nine codes that no GPS satellite uses. A second receiver, written separately in Python, gives the same satellites, levels, residuals and time. [How it works, and what it leaves out](docs/THEORY.md#gps-on-real-recordings).
 

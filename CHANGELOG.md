@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Real GPS: a receiver in the page, on two real recordings. Find a satellite in 10 ms of noise, compare a wrong code at the same scale, search all 32 codes.
+- Bury a satellite under added noise, then recover it by listening for longer.
 - Remove the loudest satellite from a dish recording and see three more appear.
 - Find the satellite whose signal disagrees with the others, with their orbits and the Earth drawn to scale.
 - Read the date and time that a satellite sends, bit by bit, with its parity checks.

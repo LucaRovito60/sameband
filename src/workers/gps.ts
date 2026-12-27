@@ -12,6 +12,13 @@ export interface Growth {
   frames: Float32Array[];
 }
 
+/** A `Match` reduced to the columns of a plot. */
+export interface Drawn {
+  levelDb: number;
+  codePhaseSamples: number;
+  heights: Float32Array;
+}
+
 /** One request at a time per worker; answers carry the id of the request. */
 export type GpsRequest =
   | { type: 'load'; samples: Samples; options: SearchOptions }
@@ -19,7 +26,15 @@ export type GpsRequest =
   | { type: 'growth'; code: CodeName; columns: number }
   | { type: 'refine'; code: CodeName; peak: Peak; maxPeriods?: number }
   | { type: 'cancel'; code: CodeName; peak: Peak }
-  | { type: 'follow'; code: CodeName; peak: Peak };
+  | { type: 'follow'; code: CodeName; peak: Peak }
+  | {
+      type: 'bury';
+      codes: CodeName[];
+      dopplerHz: number;
+      noiseDb: number;
+      seed: number;
+      columns: number;
+    };
 
 export interface GpsAnswers {
   load: null;
@@ -29,6 +44,8 @@ export interface GpsAnswers {
   refine: Lock;
   cancel: Samples;
   follow: Prompt;
+  /** For each code, after each code period. */
+  bury: Drawn[][];
 }
 
 export type ToGps = GpsRequest & { id: number };

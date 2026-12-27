@@ -35,6 +35,11 @@ export function gpsFromHash(hash: string): string | null {
   return new URLSearchParams(hash.replace(/^#/, '')).get('gps');
 }
 
+/** Puts the scene in use in the address, so that reloading or going back returns to it. */
+export function rememberGps(scene: string, detail = ''): void {
+  history.replaceState(null, '', `#gps=${scene}${detail}`);
+}
+
 /** The opening page a hash points to, or null if it points to a scene or to the lab. */
 export function homeFromHash(hash: string): HomeState | null {
   const params = new URLSearchParams(hash.replace(/^#/, ''));

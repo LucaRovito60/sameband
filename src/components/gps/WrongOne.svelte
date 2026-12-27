@@ -3,8 +3,10 @@
   import { geodetic, satelliteAt, type Orbit, type Vector } from '../../core/gps/orbit';
   import { locate, rms, type Fix, type Measure } from '../../core/gps/position';
   import { nearestCity } from '../../lib/cities';
+  import { download } from '../../lib/recordings';
   import type { Receiver } from '../../lib/receiver.svelte';
   import CopyLink from './CopyLink.svelte';
+  import { rememberGps } from '../../lib/url';
   import Sky from './Sky.svelte';
 
   let { receiver, auto }: { receiver: Receiver; auto: boolean } = $props();
@@ -55,9 +57,7 @@
   });
 
   async function json<T>(file: string): Promise<T> {
-    const response = await fetch(`./gps/${file}`);
-    if (!response.ok) throw new Error(`The orbits did not download (${response.status})`);
-    return (await response.json()) as T;
+    return (await (await download(file)).json()) as T;
   }
 
   async function open() {
@@ -77,6 +77,7 @@
         }),
       );
       stage = 'open';
+      rememberGps('wrong-one');
       play();
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
@@ -144,6 +145,11 @@
           {:else if solved}
             <p class="result">
               Found it. Without {leftOut}, the other {used.length} agree to {metres(miss)} m.
+            </p>
+            <p>
+              {used.length} measurements, five unknowns: {used.length === 6
+                ? 'one independent check'
+                : `${used.length - 5} independent checks`}. This is agreement, not accuracy.
             </p>
           {:else}
             <p class="result">

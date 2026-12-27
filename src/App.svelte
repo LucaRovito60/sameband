@@ -29,6 +29,7 @@
   let check = $state.raw<Partial<CheckInput> | null>(checkFromHash(location.hash));
   /** The scene of the GPS page to open, or '' for its beginning. */
   let gps = $state(gpsFromHash(location.hash));
+  let gpsHash = $state(location.hash);
   let checkHash = $state('#check');
   /** The opening plays only for a plain visit, not for a shared setup. */
   const opening = homeFromHash(location.hash) !== null && !location.hash.includes('&');
@@ -45,6 +46,7 @@
     home = homeFromHash(location.hash);
     check = checkFromHash(location.hash);
     gps = gpsFromHash(location.hash);
+    gpsHash = location.hash;
     if (home || check || gps !== null) {
       if (wasHome && !home) opened = true;
       lab.stopSweep();
@@ -65,7 +67,7 @@
     const onHashChange = async () => {
       load();
       await tick();
-      window.scrollTo(0, 0);
+      if (!gps) window.scrollTo(0, 0);
       heading?.focus({ preventScroll: true });
     };
     window.addEventListener('hashchange', onHashChange);
@@ -76,7 +78,7 @@
   });
 
   const hash = $derived(
-    home ? homeToHash(home) : gps !== null ? '#gps' : check ? checkHash : toHash(scene, lab.state),
+    home ? homeToHash(home) : gps !== null ? gpsHash : check ? checkHash : toHash(scene, lab.state),
   );
 
   let urlTimer: ReturnType<typeof setTimeout> | undefined;

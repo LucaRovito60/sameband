@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Acquisition, MARGIN_DB, type Peak, type Samples } from '../src/core/gps/acquisition';
+import { addNoise, matches } from '../src/core/gps/bury';
 import { caCode, SATELLITES, unusedCodes } from '../src/core/gps/cacode';
 import { cancelSatellite } from '../src/core/gps/cancel';
 import { Fft } from '../src/core/gps/fft';
@@ -280,5 +281,32 @@ describe('recording formats', () => {
     expect(from(Float32Array.from(values), 'f32')).toEqual(expected);
     const unsigned = decode(Uint8Array.from(values, (v) => v + 128).buffer, 'u8', 2e6);
     unsigned.re.forEach((v, i) => expect(v).toBeCloseTo(expected.re[i], 4));
+  });
+});
+
+describe('burying a satellite', () => {
+  const x = load('patch');
+  const codes = [caCode(12), ...unusedCodes()];
+  const place = golden.patch.satellites['12'].phaseSamples;
+
+  it('adds the power it says', () => {
+    const power = ({ re, im }: Samples) => re.reduce((s, v, i) => s + v * v + im[i] ** 2, 0);
+    const gainDb = 10 * Math.log10(power(addNoise(x, 12, 1)) / power(x));
+    expect(Math.abs(gainDb - 12)).toBeLessThan(0.1);
+    expect(addNoise(x, 12, 1).re).toEqual(addNoise(x, 12, 1).re);
+  });
+
+  it('loses it in 1 ms and finds it in 32, at 12 dB more noise', LONG, () => {
+    let early = 0;
+    let late = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const [mine, ...others] = matches(addNoise(x, 12, seed), codes, -250);
+      const found = (p: number) =>
+        Math.abs(mine[p].codePhaseSamples - place) <= 1 &&
+        mine[p].levelDb > Math.max(...others.map((c) => c[p].levelDb)) + MARGIN_DB;
+      if (found(0)) early++;
+      if (found(31)) late++;
+    }
+    expect([early, late]).toEqual([0, 40]);
   });
 });

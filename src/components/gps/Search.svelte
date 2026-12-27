@@ -13,8 +13,10 @@
     receiver: Receiver;
     /** True once the first button has been pressed. */
     started: boolean;
+    /** Presses the first button by itself. */
+    auto: boolean;
   }
-  let { receiver, started = $bindable() }: Props = $props();
+  let { receiver, started = $bindable(), auto }: Props = $props();
 
   const FIRST = 12;
   const WRONG: CodeName = 'u0';
@@ -33,13 +35,22 @@
   let timer: ReturnType<typeof setInterval> | undefined;
 
   onMount(() => {
-    void attempt(async () => {
+    void open();
+    return () => clearInterval(timer);
+  });
+
+  async function open() {
+    await attempt(async () => {
       const samples = await fetchRecording('patch');
       raw = spectra(samples);
       await receiver.open(samples);
     });
-    return () => clearInterval(timer);
-  });
+    if (auto && raw) {
+      // Long enough to see what the recording looks like.
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      if (stage === 'raw') next();
+    }
+  }
 
   async function attempt(work: () => Promise<void>) {
     busy = true;
@@ -124,7 +135,7 @@
   /** Not through the hash: that is where the page itself is written. */
   function toNext(event: Event) {
     event.preventDefault();
-    document.getElementById('loudest')?.scrollIntoView();
+    document.getElementById('bury')?.scrollIntoView();
   }
 
   /** A level in dB as a plain ratio. */
@@ -210,7 +221,9 @@
     <a href="https://doi.org/10.5281/zenodo.6394603">CC BY 4.0</a>.
   </p>
 
-  {#if button}
+  {#if error && !raw}
+    <button class="primary" onclick={open} disabled={busy}>Try again</button>
+  {:else if button}
     <button class="primary" onclick={next} disabled={!raw || busy}>{button}</button>
   {/if}
 
@@ -246,7 +259,9 @@
         {receiver.found.length} satellites, all transmitting on 1575.42 MHz at once.
       </p>
       <p>Motion shifts each one slightly. Its code picks it out.</p>
-      <a class="primary" href="#loudest" onclick={toNext}>Next: one satellite is too loud</a>
+      <a class="button primary" href="#bury" onclick={toNext}>
+        Next: bury satellite {FIRST} yourself
+      </a>
     {:else}
       <p class="result">Trying the codes: {receiver.tried} of {SATELLITES}</p>
     {/if}

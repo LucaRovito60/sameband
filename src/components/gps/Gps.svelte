@@ -3,6 +3,7 @@
   import { DEFAULT_SEARCH } from '../../core/gps/acquisition';
   import { Receiver } from '../../lib/receiver.svelte';
   import ChipEdge from '../ChipEdge.svelte';
+  import Bury from './Bury.svelte';
   import Clock from './Clock.svelte';
   import Loudest from './Loudest.svelte';
   import WrongOne from './WrongOne.svelte';
@@ -32,7 +33,8 @@
           GPS satellites are in it, each one weaker than the noise. Their codes dig them out.
         </p>
       </div>
-      <Search receiver={patch} bind:started />
+      <Search receiver={patch} bind:started auto={scene === 'search'} />
+      <Bury receiver={patch} />
       <Loudest receiver={dish} auto={scene === 'loudest'} />
       <WrongOne receiver={patch} auto={scene === 'wrong-one'} />
       <Clock auto={scene === 'clock'} />
@@ -74,8 +76,12 @@
     letter-spacing: -0.02em;
   }
   .open :global(.primary) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     justify-self: start;
     min-height: 3.25rem;
+    text-align: center;
     padding: 0.4rem 1.4rem;
     font-size: 1.125rem;
   }

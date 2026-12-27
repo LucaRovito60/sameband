@@ -9,7 +9,7 @@ import {
 import { SATELLITES, unusedCodes } from '../core/gps/cacode';
 import type { CodeName, FromGps, GpsAnswers, GpsRequest, ToGps } from '../workers/gps';
 
-const UNUSED: CodeName[] = unusedCodes().map((_, i) => `u${i}` as const);
+export const UNUSED: CodeName[] = unusedCodes().map((_, i) => `u${i}` as const);
 export const PRNS: number[] = Array.from({ length: SATELLITES }, (_, i) => i + 1);
 
 /** A few workers with the same recording: each code is searched by the first one free. */

@@ -2,6 +2,7 @@
   import { onDestroy, onMount } from 'svelte';
   import { fetchRecording } from '../../lib/recordings';
   import { COLUMNS, PRNS, type Receiver } from '../../lib/receiver.svelte';
+  import { rememberGps } from '../../lib/url';
   import CodeGrid from './CodeGrid.svelte';
   import CopyLink from './CopyLink.svelte';
   import RidgePlot, { type Ridges } from './RidgePlot.svelte';
@@ -55,6 +56,7 @@
       full = top(values);
       labels = [loudest];
       stage = 'before';
+      rememberGps('loudest');
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
       stage = 'closed';
@@ -125,7 +127,8 @@
     />
     <p class="axis" aria-hidden="true">
       {#if stage === 'after'}
-        All 32 codes, {receiver.options.periods} ms. Heights magnified {zoom.toFixed(0)} times
+        All 32 codes, {receiver.options.periods} ms. Heights magnified {zoom.toFixed(0)} times. Bumps
+        without a number do not clear the bar
       {:else}
         All 32 codes laid over each other, {receiver.options.periods} ms
       {/if}
@@ -153,7 +156,17 @@
         subtract it from the recording.
       </p>
     {:else if stage === 'removing'}
-      <p class="result">Rebuilding satellite {loudest}, one millisecond at a time</p>
+      <p class="result">
+        {#if receiver.searching}
+          Satellite {loudest} is gone. Trying the codes again: {Math.round(
+            receiver.progress * 100,
+          )}%
+        {:else if receiver.progress < 1}
+          Subtracting satellite {loudest}
+        {:else}
+          Same recording, without satellite {loudest}
+        {/if}
+      </p>
     {:else if stage === 'after'}
       <p class="result">
         {others.length} more satellites were there all along: {list(others)}.

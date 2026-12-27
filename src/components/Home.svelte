@@ -176,9 +176,9 @@
             This is 10 thousandths of a second of real radio. The satellites were hidden under the
             noise. Your browser can find them, remove the loudest, and catch the one that is wrong.
           </p>
-          <a class="button primary big" href="#gps">Look for satellites</a>
+          <a class="button primary big" href="#gps=search">Look for satellites</a>
         </div>
-        <a class="peaks" href="#gps" tabindex="-1" aria-hidden="true">
+        <a class="peaks" href="#gps=search" tabindex="-1" aria-hidden="true">
           <img src="./gps/seven.webp" width="1424" height="757" alt="" />
         </a>
       </div>
