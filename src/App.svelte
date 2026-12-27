@@ -10,7 +10,14 @@
   import { checkFromHash, type CheckInput } from './lib/checker';
   import { DETECTORS } from './lib/detectors';
   import { Lab } from './lib/lab.svelte';
-  import { fromHash, homeFromHash, homeToHash, isGps, toHash, type HomeState } from './lib/url';
+  import {
+    fromHash,
+    homeFromHash,
+    homeToHash,
+    gpsFromHash,
+    toHash,
+    type HomeState,
+  } from './lib/url';
   import { SCENES, type Scene, type View } from './scenes/scenes';
 
   const ALL_VIEWS: View[] = ['errors', 'network', 'signals', 'constellations', 'correlation'];
@@ -20,7 +27,8 @@
   let home = $state.raw<HomeState | null>(homeFromHash(location.hash));
   /** The BER checker, when it is open: what its link asks for, and the link to what it shows now. */
   let check = $state.raw<Partial<CheckInput> | null>(checkFromHash(location.hash));
-  let gps = $state(isGps(location.hash));
+  /** The scene of the GPS page to open, or '' for its beginning. */
+  let gps = $state(gpsFromHash(location.hash));
   let checkHash = $state('#check');
   /** The opening plays only for a plain visit, not for a shared setup. */
   const opening = homeFromHash(location.hash) !== null && !location.hash.includes('&');
@@ -36,8 +44,8 @@
     const wasHome = home !== null;
     home = homeFromHash(location.hash);
     check = checkFromHash(location.hash);
-    gps = isGps(location.hash);
-    if (home || check || gps) {
+    gps = gpsFromHash(location.hash);
+    if (home || check || gps !== null) {
       if (wasHome && !home) opened = true;
       lab.stopSweep();
       return;
@@ -68,7 +76,7 @@
   });
 
   const hash = $derived(
-    home ? homeToHash(home) : gps ? '#gps' : check ? checkHash : toHash(scene, lab.state),
+    home ? homeToHash(home) : gps !== null ? '#gps' : check ? checkHash : toHash(scene, lab.state),
   );
 
   let urlTimer: ReturnType<typeof setTimeout> | undefined;
@@ -91,7 +99,7 @@
   <title
     >{home
       ? 'SameBand: CDMA you can see'
-      : gps
+      : gps !== null
         ? 'Find a satellite in the noise | SameBand'
         : check
           ? 'Is your BER curve right? | SameBand'
@@ -99,7 +107,10 @@
   >
 </svelte:head>
 
-<TopBar place={home ? 'home' : gps ? 'gps' : check ? 'check' : scene ? 'tour' : 'lab'} {scene} />
+<TopBar
+  place={home ? 'home' : gps !== null ? 'gps' : check ? 'check' : scene ? 'tour' : 'lab'}
+  {scene}
+/>
 
 {#if home}
   <Home
@@ -109,9 +120,9 @@
     onshare={copyLink}
     onchange={(next) => (home = next)}
   />
-{:else if gps}
+{:else if gps !== null}
   {#await import('./components/gps/Gps.svelte') then { default: Gps }}
-    <Gps />
+    {#key gps}<Gps scene={gps} />{/key}
   {/await}
 {:else if check}
   {#key check}
@@ -170,7 +181,25 @@
   </main>
 {/if}
 
+<footer class="wrap">
+  <a href="https://github.com/LucaRovito60/sameband">Source code on GitHub</a>
+  <a href="https://github.com/LucaRovito60/sameband/blob/main/docs/THEORY.md">Theory</a>
+  <a href="https://github.com/LucaRovito60/sameband/blob/main/docs/REFERENCES.md">References</a>
+</footer>
+
 <style>
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.75rem;
+    padding-top: 1.5rem;
+    padding-bottom: 2rem;
+  }
+  footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
   .title {
     display: grid;
     gap: 0.5rem;

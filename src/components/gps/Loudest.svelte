@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import { fetchRecording } from '../../lib/recordings';
   import { COLUMNS, PRNS, type Receiver } from '../../lib/receiver.svelte';
   import CodeGrid from './CodeGrid.svelte';
+  import CopyLink from './CopyLink.svelte';
   import RidgePlot, { type Ridges } from './RidgePlot.svelte';
 
-  let { receiver }: { receiver: Receiver } = $props();
+  let { receiver, auto }: { receiver: Receiver; auto: boolean } = $props();
 
   let stage = $state<'closed' | 'searching' | 'before' | 'removing' | 'after'>('closed');
   let error = $state('');
@@ -17,6 +18,9 @@
   let labels = $state.raw<number[]>([]);
   let innerWidth = $state(1000);
   let frame = 0;
+  onMount(() => {
+    if (auto) void open();
+  });
   onDestroy(() => cancelAnimationFrame(frame));
 
   /** Calls `step` with 0 to 1, or only with 1 if motion is not wanted. */
@@ -163,6 +167,7 @@
         This is the near-far problem, on a real signal, and the cure is called successive
         interference cancellation. <a href="#lab">In the lab you can cause it yourself.</a>
       </p>
+      <CopyLink scene="loudest" />
     {/if}
     {#if error}<p role="alert">{error}</p>{/if}
   </div>

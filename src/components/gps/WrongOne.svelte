@@ -1,12 +1,13 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { geodetic, satelliteAt, type Orbit, type Vector } from '../../core/gps/orbit';
   import { locate, rms, type Fix, type Measure } from '../../core/gps/position';
   import { nearestCity } from '../../lib/cities';
   import type { Receiver } from '../../lib/receiver.svelte';
+  import CopyLink from './CopyLink.svelte';
   import Sky from './Sky.svelte';
 
-  let { receiver }: { receiver: Receiver } = $props();
+  let { receiver, auto }: { receiver: Receiver; auto: boolean } = $props();
 
   /** The measurements agree when they miss by less than this (m, rms). */
   const AGREE_M = 10;
@@ -48,6 +49,10 @@
     })),
   );
   const metres = (v: number) => (v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString('en'));
+
+  $effect(() => {
+    if (auto && receiver.isOpen) untrack(() => stage === 'closed' && void open());
+  });
 
   async function json<T>(file: string): Promise<T> {
     const response = await fetch(`./gps/${file}`);
@@ -183,6 +188,7 @@
         </p>
       </div>
     {/if}
+    <div><CopyLink scene="wrong-one" /></div>
     <p class="soft">
       33 thousandths of a second of radio. From outside come the orbits and the date and time, good
       to half a minute; no starting position. Bars show how far each satellite is from agreeing with

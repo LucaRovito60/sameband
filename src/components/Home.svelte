@@ -27,6 +27,10 @@
   }
   let { home, opening, onchange, onshare, copied }: Props = $props();
 
+  /** Whoever follows a link to a message must see the message first. */
+  const shared = location.hash.includes('&');
+  let demo: HTMLElement;
+
   const OPENING_MS = 3200;
   const HOLD_MS = 700;
   /** While the opening runs, the loudness on screen; then the one in the state. */
@@ -48,8 +52,19 @@
       ramp = Math.round(Math.max(0, t) * target);
       frame = requestAnimationFrame(step);
     };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        frame = requestAnimationFrame(step);
+      },
+      { threshold: 0.3 },
+    );
+    observer.observe(demo);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   });
 
   function change(part: Partial<HomeState>) {
@@ -152,10 +167,29 @@
 <svelte:window bind:innerWidth={pageWidth} />
 
 <main>
-  <section class="band" aria-label="Live demo">
+  {#if !shared}
+    <section class="band" aria-labelledby="gps-title">
+      <div class="wrap stage sky">
+        <div class="intro">
+          <h1 id="gps-title" tabindex="-1">Dig a GPS satellite out of the noise</h1>
+          <p>
+            This is 10 thousandths of a second of real radio. The satellites were hidden under the
+            noise. Your browser can find them, remove the loudest, and catch the one that is wrong.
+          </p>
+          <a class="button primary big" href="#gps">Look for satellites</a>
+        </div>
+        <a class="peaks" href="#gps" tabindex="-1" aria-hidden="true">
+          <img src="./gps/seven.webp" width="1424" height="757" alt="" />
+        </a>
+      </div>
+    </section>
+  {/if}
+  <section class={['band', { second: !shared }]} aria-label="Live demo" bind:this={demo}>
     <div class="wrap stage">
       <div class="intro">
-        <h1 tabindex="-1">Four radios talk at once. One is quiet.</h1>
+        <svelte:element this={shared ? 'h1' : 'h2'} class="title" tabindex="-1">
+          Four radios talk at once. One is quiet.
+        </svelte:element>
         <p>
           They share the same band at the same moment. Make the others louder, and see who can still
           read the quiet one.
@@ -229,9 +263,9 @@
 
   <div class="wrap">
     <p class="about">
-      This is CDMA, the idea behind GPS and 3G phones. Nothing here is a recording: every character
-      is simulated chip by chip in your browser, with noise. The detectors are the textbook ones,
-      and their error rates are checked against theory.
+      This is CDMA, the idea behind GPS and 3G phones. This second demo is not a recording: every
+      character is simulated chip by chip in your browser, with noise. The detectors are the
+      textbook ones, and their error rates are checked against theory.
     </p>
     <div class="paths">
       <section>
@@ -287,7 +321,26 @@
     display: grid;
     gap: 0.6rem;
   }
-  h1 {
+  .second {
+    padding-top: 1.5rem;
+  }
+  .second > .stage {
+    padding-top: 2rem;
+    border-top: 1px solid var(--line);
+  }
+  .big {
+    justify-self: start;
+    margin-top: 0.5rem;
+    padding: 0.7rem 1.4rem;
+    font-size: 1.125rem;
+  }
+  .peaks img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  h1,
+  .title {
     font-size: clamp(1.9rem, 1.1rem + 3.6vw, 4rem);
     line-height: 1.02;
     letter-spacing: -0.03em;

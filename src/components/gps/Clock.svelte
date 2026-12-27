@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import {
     findSubframe,
     PERIODS_PER_BIT,
@@ -14,6 +14,9 @@
   import { Receiver } from '../../lib/receiver.svelte';
   import { readColors } from '../../lib/theme.svelte';
   import Canvas from '../Canvas.svelte';
+  import CopyLink from './CopyLink.svelte';
+
+  let { auto }: { auto: boolean } = $props();
 
   /** The loudest satellite of the dish recording. */
   const PRN = 6;
@@ -32,6 +35,9 @@
   let sweep = $state(1);
   let receiver: Receiver | null = null;
   let frame = 0;
+  onMount(() => {
+    if (auto) void open();
+  });
   onDestroy(() => {
     cancelAnimationFrame(frame);
     receiver?.destroy();
@@ -156,6 +162,7 @@
           That is when this piece of message left, not now. The satellite adds check bits to every
           line, and all {WORDS_CHECKED} lines pass.
         </p>
+        <CopyLink scene="clock" />
       {/if}
     </div>
     <p class="soft">

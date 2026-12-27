@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import { DEFAULT_SEARCH } from '../../core/gps/acquisition';
   import { Receiver } from '../../lib/receiver.svelte';
   import ChipEdge from '../ChipEdge.svelte';
@@ -9,9 +9,13 @@
   import OwnFile from './OwnFile.svelte';
   import Search from './Search.svelte';
 
+  /** The section to open and start, if any. */
+  let { scene }: { scene: string } = $props();
+
   let started = $state(false);
   const patch = new Receiver();
   const dish = new Receiver({ ...DEFAULT_SEARCH, periods: 100 });
+  onMount(() => document.getElementById(scene)?.closest('section')?.scrollIntoView());
   onDestroy(() => {
     patch.destroy();
     dish.destroy();
@@ -29,9 +33,9 @@
         </p>
       </div>
       <Search receiver={patch} bind:started />
-      <Loudest receiver={dish} />
-      <WrongOne receiver={patch} />
-      <Clock />
+      <Loudest receiver={dish} auto={scene === 'loudest'} />
+      <WrongOne receiver={patch} auto={scene === 'wrong-one'} />
+      <Clock auto={scene === 'clock'} />
       <OwnFile />
       <footer>
         <p class="note">

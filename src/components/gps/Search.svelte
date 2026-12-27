@@ -191,7 +191,9 @@
           : `Match between the recording and the code, at every delay and Doppler shift. ${peak ? `The highest point is ${db(peak.peakToMedianDb)} above the typical level.` : `One peak for each satellite found: ${receiver.found.join(', ')}.`}`}
       />
     {:else}
-      <div class="empty">{error || 'Downloading the recording, 260 kB'}</div>
+      <div class="empty" style:height="{innerWidth < 700 ? 250 : 430}px">
+        {error || 'Downloading the recording, 260 kB'}
+      </div>
     {/if}
     <p class="axis" aria-hidden="true">
       {#if shown}
@@ -286,7 +288,6 @@
   .empty {
     display: grid;
     place-items: center;
-    height: 250px;
     color: var(--ink-soft);
   }
 </style>
