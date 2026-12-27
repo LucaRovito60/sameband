@@ -28,31 +28,48 @@
     { id: 'own-file', name: 'Your own recording' },
   ];
   let current = $state('search');
+  /** A part counts as reached when its top is this close to the top of the window. */
+  const LINE_PX = 120;
+  let chosenUntil = 0;
   const part = (id: string) => document.getElementById(id)?.closest('section, .first');
 
   /** Not through the hash: a new hash would start the page again. */
   function go(event: Event, id: string) {
     event.preventDefault();
+    current = id;
+    chosenUntil = performance.now() + 1000;
     part(id)?.scrollIntoView();
   }
 
   onMount(() => {
     document.getElementById(scene)?.closest('section')?.scrollIntoView();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) current = (entry.target as HTMLElement).dataset.part!;
-        }
-      },
-      { rootMargin: '-35% 0px -60% 0px' },
-    );
-    for (const { id } of PARTS) {
-      const element = part(id) as HTMLElement | null;
-      if (!element) continue;
-      element.dataset.part = id;
-      observer.observe(element);
-    }
-    return () => observer.disconnect();
+    // The part in view is the last one whose top has passed the line. A part
+    // chosen from the index stays chosen until the reader scrolls again.
+    let queued = 0;
+    const mark = () => {
+      queued = 0;
+      if (performance.now() < chosenUntil) return;
+      let now = PARTS[0].id;
+      for (const { id } of PARTS) {
+        const element = part(id);
+        if (element && element.getBoundingClientRect().top <= LINE_PX) now = id;
+      }
+      // The last parts are short and never reach the line.
+      const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+      current = atEnd ? PARTS[PARTS.length - 1].id : now;
+    };
+    const onScroll = () => {
+      if (!queued) queued = requestAnimationFrame(mark);
+    };
+    addEventListener('scroll', onScroll, { passive: true });
+    if (PARTS.some(({ id }) => id === scene)) {
+      current = scene;
+      chosenUntil = performance.now() + 1000;
+    } else mark();
+    return () => {
+      removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(queued);
+    };
   });
   onDestroy(() => {
     patch.destroy();
