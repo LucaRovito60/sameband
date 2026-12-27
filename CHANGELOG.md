@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - New look: one dark band on every page, edged with a spreading code, three clear sections, and an opening page with the signal at full width.
 - BER checker: flat Rayleigh fading for BPSK, QPSK and 16-QAM, with a correction for bits that fail together.
