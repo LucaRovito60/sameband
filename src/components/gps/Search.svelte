@@ -1,11 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { DOPPLER_STEP_HZ, type Samples } from '../../core/gps/acquisition';
+  import type { Samples } from '../../core/gps/acquisition';
   import { SATELLITES } from '../../core/gps/cacode';
   import { Fft } from '../../core/gps/fft';
   import { fetchRecording } from '../../lib/recordings';
-  import type { Receiver } from '../../lib/receiver.svelte';
+  import { COLUMNS, type Receiver } from '../../lib/receiver.svelte';
   import type { CodeName, Growth } from '../../workers/gps';
+  import CodeGrid from './CodeGrid.svelte';
   import RidgePlot, { type Ridges } from './RidgePlot.svelte';
 
   interface Props {
@@ -18,9 +19,7 @@
   const FIRST = 12;
   const WRONG: CodeName = 'u0';
   const FRAME_MS = 170;
-  const COLUMNS = 360;
 
-  let samples: Samples | null = null;
   let raw = $state.raw<Ridges | null>(null);
   /** What the plot shows: one code, or all those found laid over each other. */
   let shown = $state.raw<{ code: CodeName | 'found'; growth: Growth } | null>(null);
@@ -35,7 +34,7 @@
 
   onMount(() => {
     void attempt(async () => {
-      samples = await fetchRecording('patch');
+      const samples = await fetchRecording('patch');
       raw = spectra(samples);
       await receiver.open(samples);
     });
@@ -72,14 +71,13 @@
       }
     }
     for (let i = 0; i < values.length; i++) values[i] = Math.sqrt(values[i]);
-    return { rows, columns: COLUMNS, values, full: highest(values), peaks: [] };
+    const line = { row: 0, column: 0, text: 'interference', quiet: true };
+    for (let i = 0; i < COLUMNS; i++) if (values[i] > values[line.column]) line.column = i;
+    return { rows, columns: COLUMNS, values, full: highest(values), peaks: [line] };
   }
 
   async function show(code: CodeName) {
-    if (!receiver.peaks[code]) {
-      const peak = await receiver.ask({ type: 'search', code });
-      receiver.peaks = { ...receiver.peaks, [code]: peak };
-    }
+    await receiver.search(code);
     const growth = await receiver.ask({ type: 'growth', code, columns: COLUMNS });
     const last = growth.frames.length - 1;
     if (full === 0) full = highest(growth.frames[last]);
@@ -99,17 +97,10 @@
   }
 
   /** Every code found, in one landscape: the highest match of any of them. */
-  async function overlay() {
+  function overlay() {
     if (receiver.found.length === 0) return;
-    const all = await Promise.all(
-      receiver.found.map((code) => receiver.ask({ type: 'growth', code, columns: COLUMNS })),
-    );
-    const { rows, columns, frames } = all[0];
-    const last = frames.length - 1;
-    const values = frames[last].map((_, i) =>
-      all.reduce((top, g) => Math.max(top, g.frames[last][i]), 0),
-    );
-    shown = { code: 'found', growth: { rows, columns, frames: [values] } };
+    const frames = [receiver.together(receiver.found)];
+    shown = { code: 'found', growth: { rows: receiver.rows, columns: COLUMNS, frames } };
     frame = 0;
   }
 
@@ -125,11 +116,19 @@
       stage = 'all';
       void attempt(async () => {
         await receiver.searchAll();
-        await overlay();
+        overlay();
       });
     }
   }
 
+  /** Not through the hash: that is where the page itself is written. */
+  function toNext(event: Event) {
+    event.preventDefault();
+    document.getElementById('loudest')?.scrollIntoView();
+  }
+
+  /** A level in dB as a plain ratio. */
+  const times = (value: number) => (10 ** (value / 10)).toFixed(value < 10 ? 1 : 0);
   const db = (value: number) => `${value.toFixed(1)} dB`;
   const done = $derived(shown !== null && frame === shown.growth.frames.length - 1);
   const peak = $derived(shown && shown.code !== 'found' ? receiver.peaks[shown.code] : undefined);
@@ -138,27 +137,22 @@
   const ridges = $derived.by((): Ridges | null => {
     if (!shown) return raw;
     const { rows, columns, frames } = shown.growth;
-    const { found, options, peaks } = receiver;
+    const { found, peaks } = receiver;
     const together = shown.code === 'found';
     let named: number[] = [];
     if (together) named = found;
     else if (typeof shown.code === 'number') {
       if (stage !== 'all' || found.includes(shown.code)) named = [shown.code];
     }
-    const periodSamples = samples!.sampleRateHz / 1000;
     return {
       rows,
       columns,
       values: frames[frame],
       full,
-      peaks: named.map((prn) => {
-        const { dopplerHz, codePhaseSamples, peakToMedianDb } = peaks[prn]!;
-        return {
-          row: Math.round((dopplerHz + options.maxDopplerHz) / DOPPLER_STEP_HZ),
-          column: Math.floor((codePhaseSamples * columns) / periodSamples),
-          text: together ? String(prn) : done ? db(peakToMedianDb) : '',
-        };
-      }),
+      peaks: named.map((prn) => ({
+        ...receiver.place(peaks[prn]!),
+        text: together ? String(prn) : done ? db(peaks[prn]!.peakToMedianDb) : '',
+      })),
     };
   });
 
@@ -166,22 +160,13 @@
     if (!shown) return '33 ms of radio, one line per millisecond';
     const what =
       shown.code === 'found'
-        ? `The ${receiver.found.length} codes found, laid over each other`
+        ? `${receiver.found.length} searches, drawn together`
         : typeof shown.code === 'number'
           ? `Satellite ${shown.code}’s code`
-          : 'A code nobody uses';
+          : 'A code no GPS satellite uses';
     return `${what}, ${ms} ms`;
   });
 
-  const tiles = $derived(
-    Array.from({ length: SATELLITES }, (_, i) => {
-      const prn = i + 1;
-      const level = receiver.peaks[prn]?.peakToMedianDb;
-      const found = receiver.found.includes(prn);
-      const state = found ? `, found, ${db(level!)}` : level === undefined ? '' : ', not found';
-      return { prn, found, level, label: `Satellite ${prn}${state}` };
-    }),
-  );
   const button = $derived(
     {
       raw: `Look for satellite ${FIRST}`,
@@ -210,12 +195,18 @@
     {/if}
     <p class="axis" aria-hidden="true">
       {#if shown}
-        <span>delay 0</span><span>back to front: Doppler −6 to +6 kHz</span><span>1 ms</span>
+        <span>delay 0</span><span>Doppler −6 to +6 kHz, back to front</span><span>1 ms</span>
       {:else}
         <span>−2 MHz</span><span>1575.42 MHz</span><span>+2 MHz</span>
       {/if}
     </p>
   </div>
+
+  <p class="note">
+    {#if shown}Height shows power; labels are in dB above the typical level.{/if}
+    Recording by Daniel Estévez, March 2022,
+    <a href="https://doi.org/10.5281/zenodo.6394603">CC BY 4.0</a>.
+  </p>
 
   {#if button}
     <button class="primary" onclick={next} disabled={!raw || busy}>{button}</button>
@@ -230,7 +221,7 @@
     {:else if stage === 'satellite'}
       {#if done && peak}
         <p class="result">
-          Found. The peak is {db(peak.peakToMedianDb)} above the typical level after {ms} thousandths
+          Found. The peak is {times(peak.peakToMedianDb)} times the typical level, after {ms} thousandths
           of a second.
         </p>
       {/if}
@@ -240,7 +231,9 @@
       </p>
     {:else if stage === 'wrong'}
       {#if done && peak}
-        <p class="result">Nothing stands out. The highest bump is {db(peak.peakToMedianDb)}.</p>
+        <p class="result">
+          Nothing stands out. The highest bump is {times(peak.peakToMedianDb)} times the typical level.
+        </p>
       {/if}
       <p>
         No GPS satellite uses this code. Same recording, same arithmetic, same scale. Only the code
@@ -248,9 +241,10 @@
       </p>
     {:else if receiver.barDb !== null && !receiver.searching}
       <p class="result">
-        {receiver.found.length} satellites, on the same frequency at the same moment. Only their codes
-        tell them apart.
+        {receiver.found.length} satellites, all transmitting on 1575.42 MHz at once.
       </p>
+      <p>Motion shifts each one slightly. Its code picks it out.</p>
+      <a class="primary" href="#loudest" onclick={toNext}>Next: one satellite is too loud</a>
     {:else}
       <p class="result">Trying the codes: {receiver.tried} of {SATELLITES}</p>
     {/if}
@@ -258,24 +252,16 @@
   </div>
 
   {#if stage === 'all'}
-    <div class="grid" role="group" aria-label="The 32 codes. Press one to see its plot.">
-      {#each tiles as { prn, found, level, label } (prn)}
-        <button
-          class={{ found, tried: level !== undefined }}
-          aria-pressed={shown?.code === prn}
-          aria-label={label}
-          disabled={busy}
-          onclick={() => attempt(() => show(prn))}
-        >
-          <b>{prn}</b>
-          <span>{found ? level!.toFixed(1) : ' '}</span>
-        </button>
-      {/each}
-    </div>
+    <CodeGrid
+      {receiver}
+      disabled={busy}
+      pressed={typeof shown?.code === 'number' ? shown.code : null}
+      onpress={(prn) => attempt(() => show(prn))}
+    />
     {#if receiver.barDb !== null}
       <p class="soft">
-        A square lights up only if its code beats the best of nine codes nobody uses by 3 dB. Those
-        reach {db(receiver.chanceDb!)} above the typical level, so the bar is at {db(
+        A square lights up only if its code beats the best of nine codes no GPS satellite uses by 3
+        dB. Those reach {db(receiver.chanceDb!)} above the typical level, so the bar is at {db(
           receiver.barDb,
         )}. Press a square to see its plot.
       </p>
@@ -296,67 +282,11 @@
   .axis {
     display: flex;
     justify-content: space-between;
-    max-width: none;
-    color: var(--ink-soft);
-    font-size: 0.875rem;
   }
   .empty {
     display: grid;
     place-items: center;
     height: 250px;
     color: var(--ink-soft);
-  }
-  .story {
-    display: grid;
-    gap: 0.6rem;
-    justify-items: start;
-  }
-  .result {
-    font-size: 1.125rem;
-    font-weight: 700;
-  }
-  .primary {
-    justify-self: start;
-    font-size: 1.125rem;
-    min-height: 3.25rem;
-    padding: 0.4rem 1.4rem;
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    gap: 4px;
-  }
-  .grid button {
-    display: grid;
-    align-content: center;
-    min-height: 3.25rem;
-    padding: 0.2rem;
-    background: none;
-    border-color: var(--line);
-    color: var(--control);
-    line-height: 1.25;
-  }
-  .grid button:disabled {
-    opacity: 1;
-  }
-  .grid button.tried {
-    color: var(--ink-soft);
-  }
-  .grid button.found {
-    background: var(--user1);
-    border-color: var(--user1);
-    color: var(--on-accent);
-  }
-  .grid button[aria-pressed='true'] {
-    outline: 3px solid var(--ink);
-    outline-offset: 1px;
-  }
-  .grid span {
-    font-size: 0.8125rem;
-  }
-  @media (min-width: 60rem) {
-    .grid {
-      grid-template-columns: repeat(16, minmax(0, 1fr));
-    }
   }
 </style>

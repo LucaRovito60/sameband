@@ -7,7 +7,7 @@
     /** Height that fills the plot. */
     full: number;
     /** Points to name, and their rows to draw brighter. */
-    peaks: { row: number; column: number; text: string }[];
+    peaks: { row: number; column: number; text: string; quiet?: boolean }[];
   }
 </script>
 
@@ -39,7 +39,7 @@
       ctx.fillStyle = c['--band'];
       ctx.fill();
       const own = peaks.filter((p) => p.row === row);
-      const chosen = own.length > 0;
+      const chosen = own.some((p) => !p.quiet);
       for (const p of own) {
         labels.push({
           x: inset + (p.column + 0.5) * step,

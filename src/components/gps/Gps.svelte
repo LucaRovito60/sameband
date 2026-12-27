@@ -1,12 +1,19 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import { DEFAULT_SEARCH } from '../../core/gps/acquisition';
   import { Receiver } from '../../lib/receiver.svelte';
   import ChipEdge from '../ChipEdge.svelte';
+  import Loudest from './Loudest.svelte';
+  import WrongOne from './WrongOne.svelte';
   import Search from './Search.svelte';
 
   let started = $state(false);
   const patch = new Receiver();
-  onDestroy(() => patch.destroy());
+  const dish = new Receiver({ ...DEFAULT_SEARCH, periods: 100 });
+  onDestroy(() => {
+    patch.destroy();
+    dish.destroy();
+  });
 </script>
 
 <main>
@@ -14,18 +21,53 @@
     <div class="wrap open">
       <div class="intro">
         <h1 tabindex="-1">Find a satellite in the noise</h1>
+        <p>Real radio recording, processed in your browser.</p>
         <p class={{ gone: started }}>
-          This is a real radio recording. GPS satellites are in it, weaker than the noise, and your
-          browser can dig them out.
+          GPS satellites are in it, each one weaker than the noise. Their codes dig them out.
         </p>
       </div>
       <Search receiver={patch} bind:started />
+      <Loudest receiver={dish} />
+      <WrongOne receiver={patch} />
     </div>
   </div>
   <ChipEdge />
 </main>
 
 <style>
+  .open :global(section) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    margin-top: 3.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--line);
+  }
+  .open :global(section > h2) {
+    font-size: clamp(1.5rem, 1.1rem + 2vw, 2.5rem);
+    letter-spacing: -0.02em;
+  }
+  .open :global(.primary) {
+    justify-self: start;
+    min-height: 3.25rem;
+    padding: 0.4rem 1.4rem;
+    font-size: 1.125rem;
+  }
+  .open :global(.story) {
+    display: grid;
+    gap: 0.6rem;
+    justify-items: start;
+  }
+  .open :global(.result) {
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+  .open :global(.note),
+  .open :global(.axis) {
+    max-width: none;
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+  }
   .open {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

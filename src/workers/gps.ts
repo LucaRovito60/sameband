@@ -15,7 +15,7 @@ export interface Growth {
 /** One request at a time per worker; answers carry the id of the request. */
 export type GpsRequest =
   | { type: 'load'; samples: Samples; options: SearchOptions }
-  | { type: 'search'; code: CodeName }
+  | { type: 'search'; code: CodeName; columns?: number }
   | { type: 'growth'; code: CodeName; columns: number }
   | { type: 'refine'; code: CodeName; peak: Peak; maxPeriods?: number }
   | { type: 'cancel'; code: CodeName; peak: Peak }
@@ -23,7 +23,8 @@ export type GpsRequest =
 
 export interface GpsAnswers {
   load: null;
-  search: Peak;
+  /** The heights only if `columns` was given. */
+  search: { peak: Peak; heights?: Float32Array };
   growth: Growth;
   refine: Lock;
   cancel: Samples;

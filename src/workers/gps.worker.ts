@@ -11,17 +11,21 @@ const unused = unusedCodes();
 const chips = (name: CodeName) =>
   typeof name === 'number' ? caCode(name) : unused[Number(name.slice(1))];
 
-/** Highest value of every column: a peak one sample wide must not get lost. */
+/** Keeps the highest value of every column: a peak one sample wide must not get lost. */
+function squeeze(sum: Float64Array, row: number, columns: number, into: Float32Array) {
+  for (let i = 0; i < sum.length; i++) {
+    const at = row * columns + Math.floor((i * columns) / sum.length);
+    if (sum[i] > into[at]) into[at] = sum[i];
+  }
+}
+
 function growth(search: Acquisition, code: Int8Array, columns: number): Growth {
   const rows = search.dopplers.length;
   const frames: Float32Array[] = [];
   search.dopplers.forEach((dopplerHz, row) => {
     search.growth(code, dopplerHz).forEach((sum, p) => {
       frames[p] ??= new Float32Array(rows * columns);
-      for (let i = 0; i < sum.length; i++) {
-        const at = row * columns + Math.floor((i * columns) / sum.length);
-        if (sum[i] > frames[p][at]) frames[p][at] = sum[i];
-      }
+      squeeze(sum, row, columns, frames[p]);
     });
   });
   return { rows, columns, frames };
@@ -36,8 +40,13 @@ function run(request: GpsRequest): unknown {
   if (!samples || !acquisition) throw new Error('No recording is loaded');
   const code = chips(request.code);
   switch (request.type) {
-    case 'search':
-      return acquisition.search(code);
+    case 'search': {
+      const { columns } = request;
+      if (!columns) return { peak: acquisition.search(code) };
+      const heights = new Float32Array(acquisition.dopplers.length * columns);
+      const peak = acquisition.search(code, (sum, row) => squeeze(sum, row, columns, heights));
+      return { peak, heights };
+    }
     case 'growth':
       return growth(acquisition, code, request.columns);
     case 'refine':

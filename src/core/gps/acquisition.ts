@@ -156,13 +156,15 @@ export class Acquisition {
     }
   }
 
-  search(code: Int8Array): Peak {
+  /** `onRow` sees the whole grid, one Doppler shift at a time. */
+  search(code: Int8Array, onRow?: (sum: Float64Array, row: number) => void): Peak {
     const spectrum = this.codeSpectrum(code);
     let best = -1;
     let result: Peak = { dopplerHz: 0, codePhaseSamples: 0, peakToMedianDb: 0 };
-    for (const dopplerHz of this.dopplers) {
+    for (const [row, dopplerHz] of this.dopplers.entries()) {
       const sum = new Float64Array(this.size);
       for (let p = 0; p < this.periods; p++) this.addPeriod(spectrum, dopplerHz, p, sum);
+      onRow?.(sum, row);
       let top = 0;
       for (let i = 1; i < sum.length; i++) if (sum[i] > sum[top]) top = i;
       const ratio = sum[top] / median(sum);
