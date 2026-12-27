@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Real GPS: a receiver in the page, on two real recordings. Find a satellite in 10 ms of noise, compare a wrong code at the same scale, search all 32 codes.
+- Remove the loudest satellite from a dish recording and see three more appear.
+- Find the satellite whose signal disagrees with the others, with their orbits and the Earth drawn to scale.
+- Read the date and time that a satellite sends, bit by bit, with its parity checks.
+- Open your own I/Q recording. It stays on your device.
+- An independent GPS receiver in NumPy, and tests against it.
+- The opening page starts with the real recording; links to source code, theory and references on every page.
+
 ## 0.3.0
 
 - New look: one dark band on every page, edged with a spreading code, three clear sections, and an opening page with the signal at full width.

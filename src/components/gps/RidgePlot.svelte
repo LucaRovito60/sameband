@@ -54,11 +54,15 @@
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
+    ctx.strokeStyle = c['--band'];
+    ctx.lineWidth = 5;
     ctx.fillStyle = c['--ink'];
     ctx.font = `700 15px ${getComputedStyle(ctx.canvas).fontFamily}`;
     for (const { x, y, text } of labels) {
       const half = ctx.measureText(text).width / 2;
-      ctx.fillText(text, Math.min(Math.max(x - half, 0), width - 2 * half), Math.max(y, 14));
+      const at = [Math.min(Math.max(x - half, 0), width - 2 * half), Math.max(y, 14)] as const;
+      ctx.strokeText(text, ...at);
+      ctx.fillText(text, ...at);
     }
   }
 </script>

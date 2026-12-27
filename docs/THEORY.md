@@ -212,6 +212,31 @@ The correction is not an exact test: it matches the variance, not the whole dist
 
 **Example.** QPSK at 0 dB, 3,272 errors in 20,000 bits: 16.4%, against 7.9% in theory. With 3.01 dB less, `Q(√(2 · 0.5)) = Q(1) = 15.9%`, which is compatible.
 
+## GPS on real recordings
+
+GPS satellites share one frequency and are told apart by their codes: DS-CDMA, with codes of 1,023 chips sent a thousand times a second [16]. The page runs a small receiver on two recordings made by others ([sources and licences](../public/gps/SOURCES.md)).
+
+**Search.** For every Doppler shift from −6 to +6 kHz in steps of 250 Hz, the recording is multiplied by the code at every delay, one code period (1 ms) at a time. The squared magnitudes of the periods are added, so that the unknown data bits, which flip the sign, do no harm. The level of a code is its highest point divided by the median of the same row, in dB. The recordings are 10 ms and 100 ms long here, and levels at different lengths can't be compared.
+
+**The bar.** Nine Gold codes of the same family that belong to no GPS satellite go through the same search. A satellite counts as found if it beats the best of them by 3 dB. The margin is the same in every scene: the bar moves with the interference, the rule does not.
+
+**Removing a satellite.** This is successive interference cancellation on a real signal. The Doppler shift is refined from the phase of the correlations, the delay by making an early and a late copy of the code equally strong. Then, for every code period, one complex amplitude is estimated and the replica subtracted. A real receiver rounds the edges of the chips, so the same is done with copies half a chip early and late. On 100 ms of the dish recording:
+
+|                           | Before      | After                            |
+| ------------------------- | ----------- | -------------------------------- |
+| Best of nine unused codes | 8.2 dB      | 2.6 dB                           |
+| Satellites over the bar   | 6 (27.2 dB) | 19 (11.9), 14 (6.6) and 11 (6.0) |
+
+Satellite 19 was at 10.9 dB before, just under a bar of 11.2. In three other stretches of the original three seconds, 14 and 19 are found every time and 11 twice out of three. Satellite 22 stays just under the bar and is not claimed.
+
+**The satellite that is wrong.** The delay of a code gives the distance to the satellite, but only up to a whole period: 300 km. Two steps solve this without a starting point. The Doppler shifts and the orbits give a position good to about a kilometre, with the antenna assumed at sea level. Then least squares on the delays finds five unknowns: three coordinates, the receiver's clock, and the error of the time given, which moves the satellites. This is known as coarse-time positioning in assisted GPS [17]. The orbits are those the satellites broadcast that day, from a public archive, and the time comes with the recording; an error of 30 s changes nothing.
+
+With seven satellites and five unknowns, two degrees of freedom are left to judge the answer. The residuals are 134 m rms with all seven, between 40 and 142 m without any of the good ones, and 0.7 m without satellite 11. In the archive, satellite 11 is the only one of the seven with a health code other than 0. Small residuals mean that the measurements agree, not that the position is exact: only the lower atmosphere is modelled, the ionosphere is not, and an error of tens of metres is to be expected. The page gives the area, not the coordinates.
+
+**The time.** Following the code period by period for three seconds shows the data bits, 20 ms each. The message is cut into words of 30 bits, six of which are parity checks. The page looks for the start marker followed by three words whose checks all pass. The second word holds the time of the week, the third the week number modulo 1,024. The page adds two things of its own: the latest cycle of 1,024 weeks that is not in the future, and the 18 seconds between GPS time and UTC.
+
+**How it is checked.** `reference/gps_reference.py` is a separate receiver in NumPy: codes from delays instead of register taps, a shifted signal instead of a shifted spectrum, one joint fit instead of successive ones, parity from bit masks. The levels agree within 0.05 dB in the plain searches and 0.3 dB after the removal, and the residuals within 0.1 m for the same delays. The tests also check that pure noise contains no satellite, that a synthetic one 20 dB below the noise is found where it was put, and that one wrong bit in the message is enough to refuse the time.
+
 ## Neural network
 
 A multilayer perceptron with two hidden layers of 32 tanh neurons and one output per user. The inputs are the matched-filter outputs, scaled to unit power. It is trained with binary cross-entropy and Adam [10] on 4,000 batches of 256 fresh simulated intervals, each at a random Eb/N0 between 0 and 10 dB. It sees the transmitted bits during training, but never the codes, the amplitudes or the noise level.
@@ -220,4 +245,4 @@ The idea is not new: neural networks for CDMA multiuser detection were compared 
 
 ## Assumptions
 
-Synchronous users except where delays are stated (and then whole chips), BPSK, additive white Gaussian noise, no fading or multipath. The classical detectors know codes, amplitudes and noise level exactly. Real systems must estimate them, and lose some performance in doing so.
+For everything simulated: synchronous users except where delays are stated (and then whole chips), BPSK, additive white Gaussian noise, no fading or multipath. The classical detectors know codes, amplitudes and noise level exactly. Real systems must estimate them, and lose some performance in doing so.

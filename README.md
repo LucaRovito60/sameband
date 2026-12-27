@@ -2,15 +2,33 @@
 
 [![CI](https://github.com/LucaRovito60/sameband/actions/workflows/ci.yml/badge.svg)](https://github.com/LucaRovito60/sameband/actions/workflows/ci.yml)
 
-**CDMA you can see.** Several users transmit at the same moment on the same band. The simple receiver breaks when one of them is much stronger, and multiuser detection fixes it. SameBand shows how, in your browser, and checks every curve that has a formula against that formula.
+**Dig a GPS satellite out of the noise, in your browser.** SameBand takes real radio recordings, finds the satellites in them, removes the loudest one to uncover those underneath, and catches the one that is wrong.
 
-**[Open the lab](https://lucarovito60.github.io/sameband/)** or **[check your own BER curve](https://lucarovito60.github.io/sameband/#check)**
+**[Look for satellites](https://lucarovito60.github.io/sameband/#gps)**, [open the lab](https://lucarovito60.github.io/sameband/#lab) or [check your own BER curve](https://lucarovito60.github.io/sameband/#check)
+
+![One peak, satellite 6, towers over a real recording from a dish antenna. When it is removed and the heights are magnified 34 times, satellites 11, 14 and 19 stand out.](docs/satellites.gif)
+
+This is a real recording, and every step runs in the page. Satellite 6 is far louder than the others. We know its code, so its signal can be measured, rebuilt and subtracted, and three more satellites clear the same bar.
+
+## Five things to try on real GPS signals
+
+1. **Find a satellite.** Slide its code along 10 thousandths of a second of radio and watch the peak grow. Then try [a wrong code](https://lucarovito60.github.io/sameband/#gps): same recording, same scale, nothing there.
+2. **[Remove the loudest one](https://lucarovito60.github.io/sameband/#gps=loudest)**: successive interference cancellation, the cure for the near-far problem, on a real signal.
+3. **[Find the satellite that is wrong](https://lucarovito60.github.io/sameband/#gps=wrong-one).** Seven satellites disagree by 134 m. Leave the right one out and the other six agree to 0.7 m.
+4. **[Ask a satellite what time it is](https://lucarovito60.github.io/sameband/#gps=clock)**, and see the bits that say so.
+5. **Open your own recording** from any software radio. The file never leaves your device.
+
+A satellite counts as found only if it beats, by 3 dB, the best of nine codes that no GPS satellite uses. A second receiver, written separately in Python, gives the same satellites, levels, residuals and time. [How it works, and what it leaves out](docs/THEORY.md#gps-on-real-recordings).
+
+## The idea behind it
+
+Several users transmit at the same moment on the same band. This is CDMA, and GPS works this way. The simple receiver breaks when one user is much stronger, and multiuser detection fixes it. The rest of SameBand shows how on simulated signals, and checks every curve that has a formula against that formula.
 
 ![A radio sends CAN YOU HEAR ME NOW? As the other radios grow to 100 times its power, a simple receiver gets 17 of 20 characters wrong, while a multiuser receiver still reads every one.](docs/message.gif)
 
 Four radios, one band, one moment. Both receivers get the same signal and the same noise: only the second one uses what it knows about the other radios. Every character is simulated chip by chip.
 
-## What you can do
+## What you can do in the lab
 
 - Type a message, make the other radios louder, and share the result as a link.
 - Follow eight short scenes, from one user alone to a neural network against the optimal detector, a jammer and users out of step.
@@ -71,7 +89,7 @@ The theory is in [docs/THEORY.md](docs/THEORY.md) and the sources, with what was
 
 ## Assumptions
 
-Synchronous users (except in the last scene, where delays are whole chips), BPSK, additive white Gaussian noise, and a receiver that knows codes, amplitudes and noise level exactly. Real systems have delays, fading and estimation errors, and the results change there.
+For the simulated part: synchronous users (except in the last scene, where delays are whole chips), BPSK, additive white Gaussian noise, and a receiver that knows codes, amplitudes and noise level exactly. Real systems have delays, fading and estimation errors, and the results change there.
 
 ## Run it
 
@@ -98,6 +116,12 @@ npm run golden
 
 Vite, Svelte and TypeScript. The signal processing and the neural network in `src/core/` are written by hand with no dependencies. Simulation and training run in Web Workers. There is no server and no tracking.
 
+## Related work
+
+- [Pseudorange](https://github.com/BeastBoyyy/pseudorange): a GPS receiver in Rust and WebAssembly that computes position, velocity and time in the browser, also on the recording by Daniel Estévez used here. If you want a receiver, look there. SameBand is about seeing why it works.
+- [DSP Explorables](https://dsp.gundy.dev/communications/finding-signals/): interactive pages on signal processing, including spread spectrum with simulated Gold codes.
+- [PySDR](https://pysdr.org/content/detection): a free textbook on software radio with Python.
+
 ## License
 
-[MIT](LICENSE)
+The code is under the [MIT License](LICENSE). The recordings in `public/gps/` come from others: Daniel Estévez (CC BY 4.0) and David Ohm (MIT). Details and changes in [public/gps/SOURCES.md](public/gps/SOURCES.md).

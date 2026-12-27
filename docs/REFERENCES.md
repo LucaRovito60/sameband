@@ -17,6 +17,9 @@ Checked on 26 December 2026. **Record** means that authors, title, venue and pag
 13. K. Cho, D. Yoon, "On the general BER expression of one- and two-dimensional amplitude modulations", _IEEE Transactions on Communications_ 50(7), 2002, pp. 1074–1080. Exact bit error rate of Gray-mapped QAM. Abstract. The 16-QAM formula used here is verified against a sum over decision regions, not taken from the paper.
 14. R. A. Fisher, _Statistical Methods for Research Workers_, Oliver and Boyd, 1925. Combination of independent p-values. Record; the method was checked against secondary sources.
 15. A. Abdelbari, "The derivation of the probability of error for BPSK, 16-QAM and 64-QAM in Rayleigh fading channel: a unified approach", 2024. [arXiv:2406.16548](https://arxiv.org/abs/2406.16548). A preprint. Abstract. The formulas used here are verified by numerical integration, not taken from the paper.
+16. _IS-GPS-200, NAVSTAR GPS Space Segment / Navigation User Segment Interfaces_, revision N. C/A codes (3.3.2.3, table 3-I), message, parity and orbits (20.3.3 to 20.3.5). The sections used were read; the codes are also checked against the octal values it lists.
+17. F. van Diggelen, _A-GPS: Assisted GPS, GNSS, and SBAS_, Artech House, 2009. Coarse-time positioning. Unverified: known from secondary sources, not consulted. The equations here are checked by a second implementation and by their residuals on a real recording.
+18. D. Estévez, _Recording of GPS L1 signals_, Zenodo, 2022. [doi:10.5281/zenodo.6394603](https://doi.org/10.5281/zenodo.6394603). The first recording. Record; its file and metadata were used.
 
 ## Further reading
 
