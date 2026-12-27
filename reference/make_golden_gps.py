@@ -81,6 +81,9 @@ def main():
         for name, (where, shift, left) in fixes.items()
     }
 
+    # The antenna where the six healthy satellites put it; all seven are judged.
+    out["doppler"] = gps.doppler_check(measures, ephs, good, t + fixes[11][1])
+
     x, fs = load_i8("dish-100ms.i8"), 2e6
     out["dish"] = survey(x, fs, 100)
     peak = out["dish"]["satellites"]["6"]
@@ -100,7 +103,7 @@ def main():
 
     path = ROOT / "tests" / "golden" / "gps.json"
     path.write_text(json.dumps(rounded(out), indent=1) + "\n")
-    print(json.dumps(rounded({k: out[k] for k in ("message", "measures", "fixes")}), indent=1))
+    print(json.dumps(rounded({k: out[k] for k in ("message", "measures", "fixes", "doppler")}), indent=1))
 
 
 if __name__ == "__main__":

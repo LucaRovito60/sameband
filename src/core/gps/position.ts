@@ -131,6 +131,35 @@ export function locate(measures: readonly Measure[], timeS: number): Fix {
   return { position, timeErrorS, residuals, path };
 }
 
+export interface DopplerCheck {
+  /** What every satellite shares: the error of the radio's own oscillator (Hz). */
+  offsetHz: number;
+  /** What the orbit alone would give (Hz), in the order given. */
+  predictedHz: number[];
+  /** Measured, minus predicted, minus the offset (Hz). */
+  residualsHz: number[];
+}
+
+/**
+ * The Doppler shifts measured, against those the orbits predict for an antenna
+ * standing still at `position`. The delays put the antenna there; the Doppler
+ * had no say in it, so this is a second, separate check.
+ */
+export function dopplerCheck(
+  measures: readonly Measure[],
+  position: Vector,
+  timeS: number,
+): DopplerCheck {
+  const predictedHz = measures.map((m) => (-rate(m.orbit, position, timeS) * L1_HZ) / LIGHT_SPEED);
+  const offsetHz =
+    measures.reduce((sum, m, i) => sum + m.dopplerHz - predictedHz[i], 0) / measures.length;
+  return {
+    offsetHz,
+    predictedHz,
+    residualsHz: measures.map((m, i) => m.dopplerHz - predictedHz[i] - offsetHz),
+  };
+}
+
 export function rms(values: readonly number[]): number {
   return Math.sqrt(values.reduce((s, v) => s + v * v, 0) / values.length);
 }

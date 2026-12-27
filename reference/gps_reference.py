@@ -247,6 +247,41 @@ def code_fix(measures, ephs, t, start):
     return receiver, shift, left
 
 
+def doppler_check(measures, ephs, receiver, t):
+    """Measured Doppler against the orbits, for an antenna that stands still.
+
+    Velocities are taken in a frame that does not turn with the Earth: there the
+    satellite moves with its orbit and the antenna with the ground. One number is
+    common to all satellites, the error of the radio's own oscillator, and is
+    taken as the mean difference. The periodic relativistic term of the satellite
+    clock is left out: it is worth about 0.01 Hz.
+    """
+    spin = np.array([0.0, 0.0, OMEGA_E])
+    h = 0.05
+    predicted = {}
+    for p in measures:
+        eph = ephs[p]
+        _, sat = pseudorange(eph, receiver, t)
+        travel = float(np.linalg.norm(sat - receiver)) / C
+        sent = t - travel
+        before, after = satellite(eph, sent - h)[0], satellite(eph, sent + h)[0]
+        fixed = satellite(eph, sent)[0]
+        velocity = (after - before) / (2 * h) + np.cross(spin, fixed)
+        turn = OMEGA_E * travel
+        c, s = math.cos(turn), math.sin(turn)
+        velocity = np.array([c * velocity[0] + s * velocity[1], c * velocity[1] - s * velocity[0], velocity[2]])
+        line = (sat - receiver) / np.linalg.norm(sat - receiver)
+        closing = float(line @ (velocity - np.cross(spin, receiver)))
+        rate = closing / (1 + float(line @ velocity) / C) - C * eph["af1"]
+        predicted[p] = -rate * L1 / C
+    offset = float(np.mean([measures[p]["dopplerHz"] - predicted[p] for p in measures]))
+    return {
+        "offsetHz": offset,
+        "predictedHz": {str(p): predicted[p] for p in measures},
+        "residualsHz": {str(p): measures[p]["dopplerHz"] - predicted[p] - offset for p in measures},
+    }
+
+
 # --- Removing a satellite ---------------------------------------------------
 
 

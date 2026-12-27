@@ -8,6 +8,7 @@
   import CopyLink from './CopyLink.svelte';
   import { rememberGps } from '../../lib/url';
   import Sky from './Sky.svelte';
+  import Speed from './Speed.svelte';
 
   let { receiver, auto }: { receiver: Receiver; auto: boolean } = $props();
 
@@ -19,7 +20,7 @@
   let error = $state('');
   let land = $state.raw<number[][]>([]);
   let measures = $state.raw<Measure[]>([]);
-  let startS = 0;
+  let startS = $state(0);
   let leftOut = $state<number | null>(null);
   let tried = $state.raw<number[]>([]);
   let hop = $state(0);
@@ -114,7 +115,7 @@
 <svelte:window bind:innerWidth />
 
 <section aria-labelledby="wrong-one">
-  <h2 id="wrong-one">One of these satellites is wrong. Find it.</h2>
+  <h2 id="wrong-one">One of these satellites is wrong</h2>
   <p>
     Back to the first recording. How far each code has slipped tells how far away its satellite is.
     Add the orbits from a public archive, and the lines should meet where the antenna stood.
@@ -201,6 +202,9 @@
       the others. Expect the point to be off by tens of metres even when they agree: noise, geometry
       and the uncorrected ionosphere.
     </p>
+    {#if solved && leftOut !== null && fix}
+      <Speed {measures} position={fix.position} timeS={startS + fix.timeErrorS} {leftOut} />
+    {/if}
   {/if}
   {#if error}<p role="alert">{error}</p>{/if}
 </section>

@@ -8,7 +8,7 @@ import { cancelSatellite } from '../src/core/gps/cancel';
 import { Fft } from '../src/core/gps/fft';
 import { findSubframe, follow, readWord, toBits, toUtc } from '../src/core/gps/message';
 import { geodetic, satelliteAt, type Orbit } from '../src/core/gps/orbit';
-import { locate, rms, type Measure } from '../src/core/gps/position';
+import { dopplerCheck, locate, rms, type Measure } from '../src/core/gps/position';
 import { refine, type Lock } from '../src/core/gps/tracking';
 import { Rng } from '../src/core/rng';
 import { nearestCity } from '../src/lib/cities';
@@ -202,6 +202,22 @@ describe('position', () => {
     for (const error of [-30, 30]) {
       expect(distance(locate(six, sky.startS + error).position, right)).toBeLessThan(0.1);
     }
+  });
+
+  it('finds the Doppler shifts the orbits predict, like the reference', () => {
+    const fix = locate(without(given, 11), sky.startS);
+    const check = dopplerCheck(given, fix.position, sky.startS + fix.timeErrorS);
+    const theirs = golden.doppler;
+    // The reference takes velocities in a frame that does not turn; here ranges are differenced.
+    expect(Math.abs(check.offsetHz - theirs.offsetHz)).toBeLessThan(0.05);
+    given.forEach((m, i) => {
+      const prn = String(m.orbit.prn) as '11';
+      expect(Math.abs(check.predictedHz[i] - theirs.predictedHz[prn])).toBeLessThan(0.05);
+      expect(Math.abs(check.residualsHz[i] - theirs.residualsHz[prn])).toBeLessThan(0.05);
+      // Satellite 11 included: its fault is not in its motion along the line of sight.
+      expect(Math.abs(check.residualsHz[i])).toBeLessThan(1);
+    });
+    expect(Math.abs(check.residualsHz.reduce((s, v) => s + v, 0))).toBeLessThan(1e-6);
   });
 
   it('goes from samples to the faulty satellite, near Madrid', LONG, () => {
