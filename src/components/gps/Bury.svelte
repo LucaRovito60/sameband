@@ -7,7 +7,13 @@
   import Canvas from '../Canvas.svelte';
   import CopyLink from './CopyLink.svelte';
 
-  let { receiver }: { receiver: Receiver } = $props();
+  interface Props {
+    receiver: Receiver;
+    /** Why the recording is not there, if it is not. */
+    missing: string;
+    retry: () => void;
+  }
+  let { receiver, missing, retry }: Props = $props();
 
   const PRN = 12;
   const MAX_NOISE_DB = 15;
@@ -23,6 +29,8 @@
   }
   let noiseDb = $state(fromLink('noise', MAX_NOISE_DB, 0, 0));
   let ms = $state(fromLink('ms', MAX_MS, 1, 10));
+  /** Opened from a link that starts with the satellite under noise. */
+  const arrived = fromLink('noise', MAX_NOISE_DB, 0, 0) > 0;
   let seed = $state(fromLink('draw', 9999, 1, 1));
   const detail = $derived(`&noise=${noiseDb}&ms=${ms}&draw=${seed}`);
   const remember = () => rememberGps('bury', detail);
@@ -80,7 +88,10 @@
   );
   const found = $derived(mine !== undefined && rightPlace && mine.levelDb > barDb);
   const times = $derived(10 ** (noiseDb / 10));
-  const db = (value: number) => `${value.toFixed(1)} dB`;
+  const gap = $derived.by(() => {
+    const above = (mine?.levelDb ?? 0) - (other?.levelDb ?? 0);
+    return `${Math.abs(above).toFixed(1)} dB ${above < 0 ? 'below' : 'above'} the best wrong code`;
+  });
 
   function draw(ctx: CanvasRenderingContext2D, width: number, height: number) {
     if (!mine || !other) return;
@@ -126,13 +137,18 @@
 <section aria-labelledby="bury">
   <h2 id="bury">Bury it. Then dig it out again.</h2>
   <p>
-    Add noise to the same recording until satellite {PRN} sinks. Then listen for longer, and it comes
-    back: noise averages out, a repeated code does not.
+    {#if arrived}
+      This is a real GPS recording with noise added on top. Satellite {PRN} is buried in it. Drag the
+      second slider to listen for longer, and it comes back.
+    {:else}
+      Add noise to the same recording until satellite {PRN} sinks. Then listen for longer, and it comes
+      back: noise averages out, a repeated code does not.
+    {/if}
   </p>
   <div class="controls">
     <div class="field">
       <label for="noise">
-        Noise: <output>
+        Total power: <output>
           {noiseDb === 0
             ? 'as recorded'
             : `${times.toFixed(times < 10 ? 1 : 0)} times the recording`}
@@ -145,7 +161,7 @@
         max={MAX_NOISE_DB}
         bind:value={noiseDb}
         onchange={remember}
-        aria-valuetext="{noiseDb} dB more"
+        aria-valuetext="{noiseDb} dB above the recording"
       />
     </div>
     <div class="field">
@@ -168,10 +184,9 @@
     <div class="story verdict" aria-live="polite">
       <p class="result">
         {#if found}
-          Found, {db(mine.levelDb - other.levelDb)} above the best wrong code.
+          Found, {gap}.
         {:else if rightPlace}
-          In doubt: only {db(mine.levelDb - other.levelDb)} above the best wrong code. The rule asks for
-          {MARGIN_DB}.
+          In doubt: {gap}. The rule asks for {MARGIN_DB} dB above.
         {:else}
           Buried. The highest bump is not even in the right place.
         {/if}
@@ -201,11 +216,16 @@
     </div>
     <p class="soft">
       The noise added is simulated; the recording under it is real. In 200 draws with 16 times the
-      noise (+12 dB), one millisecond never found the satellite and 32 always did.
+      total power (+12 dB), one millisecond never found the satellite and 32 always did.
       <a href="#lab">In the lab, the longer code plays the same part.</a>
     </p>
   {/if}
-  {#if error}<p role="alert">{error}</p>{/if}
+  {#if missing}
+    <p role="alert">{missing}</p>
+    <button class="primary" onclick={retry}>Try again</button>
+  {:else if error}
+    <p role="alert">{error}</p>
+  {/if}
 </section>
 
 <style>

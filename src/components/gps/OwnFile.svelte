@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import { fault, type Fault } from '../../core/gps/quality';
   import { BYTES_PER_SAMPLE, decode, type SampleFormat } from '../../lib/recordings';
   import { COLUMNS, Receiver } from '../../lib/receiver.svelte';
   import CodeGrid from './CodeGrid.svelte';
@@ -11,6 +12,11 @@
     { id: 'i16', name: '16-bit signed' },
     { id: 'f32', name: '32-bit float (GNU Radio)' },
   ];
+  const FAULTS: Record<Fault, string> = {
+    constant: 'Every sample in this part of the file is the same, so there is nothing to search.',
+    misread: 'Read this way, the numbers do not look like radio. Check the sample format.',
+    tone: 'A few frequencies hold too much of the power in this file, so codes can’t be told apart.',
+  };
   const MAX_DOPPLER = [6, 12, 60];
 
   let files = $state<FileList | undefined>();
@@ -46,9 +52,12 @@
       const skip = Math.min(file.size - bytes, Math.floor(rateHz / 10) * BYTES_PER_SAMPLE[format]);
       const start = skip - (skip % BYTES_PER_SAMPLE[format]);
       const data = await file.slice(start, start + bytes).arrayBuffer();
+      const samples = decode(data, format, rateHz);
+      const wrong = fault(samples);
+      if (wrong) throw new Error(FAULTS[wrong]);
       const next = new Receiver({ periods, maxDopplerHz: maxKhz * 1000 });
       receiver = next;
-      await next.open(decode(data, format, rateHz));
+      await next.open(samples);
       await next.searchAll();
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
@@ -105,6 +114,9 @@
         {#each MAX_DOPPLER as khz (khz)}<option value={khz}>up to {khz} kHz</option>{/each}
       </select>
     </label>
+    {#if maxKhz === 60 && periods >= 50}
+      <p class="soft">A search this wide can take more than a minute.</p>
+    {/if}
     <button class="primary" disabled={!file || receiver?.searching}>Look for satellites</button>
   </form>
 

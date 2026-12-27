@@ -222,12 +222,12 @@ GPS satellites share one frequency and are told apart by their codes: DS-CDMA, w
 
 **Burying it.** White Gaussian noise is added until the total power of the recording is up to 15 dB higher, and satellite 12 is looked for at its own Doppler shift with 1 to 32 periods. More periods do not raise the peak above the typical level: they calm the noise, so that the best wrong code falls and the margin grows. The satellite counts as found if its highest point is within one sample of the right delay and beats the best of the nine unused codes by 3 dB. How often that happens, over 200 draws of noise:
 
-| Noise added | 1 ms | 2 ms | 5 ms | 10 ms | 20 ms | 32 ms |
+| Total power | 1 ms | 2 ms | 5 ms | 10 ms | 20 ms | 32 ms |
 | ----------- | ---- | ---- | ---- | ----- | ----- | ----- |
-| 6 dB        | 14%  | 92%  | 100% | 100%  | 100%  | 100%  |
-| 9 dB        | 0%   | 14%  | 83%  | 100%  | 100%  | 100%  |
-| 12 dB       | 0%   | 0%   | 8%   | 51%   | 97%   | 100%  |
-| 15 dB       | 0%   | 0%   | 0%   | 3%    | 4%    | 15%   |
+| +6 dB       | 14%  | 92%  | 100% | 100%  | 100%  | 100%  |
+| +9 dB       | 0%   | 14%  | 83%  | 100%  | 100%  | 100%  |
+| +12 dB      | 0%   | 0%   | 8%   | 51%   | 97%   | 100%  |
+| +15 dB      | 0%   | 0%   | 0%   | 3%    | 4%    | 15%   |
 
 **Removing a satellite.** This is successive interference cancellation on a real signal. The Doppler shift is refined from the phase of the correlations, the delay by making an early and a late copy of the code equally strong. Then, for every code period, one complex amplitude is estimated and the replica subtracted. A real receiver rounds the edges of the chips, so the same is done with copies half a chip early and late. On 100 ms of the dish recording:
 
@@ -243,6 +243,8 @@ Satellite 19 was at 10.9 dB before, just under a bar of 11.2. In three other str
 With seven satellites and five unknowns, two degrees of freedom are left to judge the answer. The residuals are 134 m rms with all seven, between 40 and 142 m without any of the good ones, and 0.7 m without satellite 11. In the archive, satellite 11 is the only one of the seven with a health code other than 0. Small residuals mean that the measurements agree, not that the position is exact: only the lower atmosphere is modelled, the ionosphere is not, and an error of tens of metres is to be expected. The page gives the area, not the coordinates.
 
 **The time.** Following the code period by period for three seconds shows the data bits, 20 ms each. The message is cut into words of 30 bits, six of which are parity checks. The page looks for the start marker followed by three words whose checks all pass. The second word holds the time of the week, the third the week number modulo 1,024. The page adds two things of its own: the latest cycle of 1,024 weeks that is not in the future, and the 18 seconds between GPS time and UTC.
+
+**Your own recording.** A strong steady tone leaves a regular pattern in the correlation with some codes, and the best of nine unused codes does not always cover it: in simulation, tones well above the noise made satellites appear that were not there. So the page first adds up the power of all narrow lines and compares it with the noise in 1,023 kHz, the band where the code spreads a tone. Above a ratio of 1 the file is not searched. The two recordings used here are at −3.6 and −24 dB. In 395 simulated files under the limit, with one to three steady, swept or modulated tones, 10 to 100 ms and three sample rates, no code came closer than 1.5 dB to being found by mistake. Files where every sample is equal, or whose numbers don't look like radio, are refused too.
 
 **How it is checked.** `reference/gps_reference.py` is a separate receiver in NumPy: codes from delays instead of register taps, a shifted signal instead of a shifted spectrum, one joint fit instead of successive ones, parity from bit masks. The levels agree within 0.05 dB in the plain searches and 0.3 dB after the removal, and the residuals within 0.1 m for the same delays. The tests also check that pure noise contains no satellite, that a synthetic one 20 dB below the noise is found where it was put, and that one wrong bit in the message is enough to refuse the time.
 

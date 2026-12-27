@@ -38,9 +38,12 @@ export function decode(data: ArrayBuffer, format: SampleFormat, sampleRateHz: nu
   for (let i = 0; i < count; i++) {
     re[i] = read(2 * i);
     im[i] = read(2 * i + 1);
-    meanRe += re[i] / count;
-    meanIm += im[i] / count;
+    meanRe += re[i];
+    meanIm += im[i];
   }
+  // Divided once, at the end: the mean of equal numbers is then that number.
+  meanRe /= count;
+  meanIm /= count;
   for (let i = 0; i < count; i++) {
     re[i] -= meanRe;
     im[i] -= meanIm;

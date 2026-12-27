@@ -198,8 +198,8 @@
     <p class="soft">
       33 thousandths of a second of radio. From outside come the orbits and the date and time, good
       to half a minute; no starting position. Bars show how far each satellite is from agreeing with
-      the others. Expect the point to be off by tens of metres even when they agree: the delay in
-      the ionosphere is not corrected.
+      the others. Expect the point to be off by tens of metres even when they agree: noise, geometry
+      and the uncorrected ionosphere.
     </p>
   {/if}
   {#if error}<p role="alert">{error}</p>{/if}

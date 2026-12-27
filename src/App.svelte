@@ -100,7 +100,7 @@
 <svelte:head>
   <title
     >{home
-      ? 'SameBand: CDMA you can see'
+      ? 'SameBand: dig a GPS satellite out of the noise'
       : gps !== null
         ? 'Find a satellite in the noise | SameBand'
         : check

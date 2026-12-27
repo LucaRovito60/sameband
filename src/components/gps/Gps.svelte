@@ -14,6 +14,8 @@
   let { scene }: { scene: string } = $props();
 
   let started = $state(false);
+  let missing = $state('');
+  let first = $state<ReturnType<typeof Search>>();
   const patch = new Receiver();
   const dish = new Receiver({ ...DEFAULT_SEARCH, periods: 100 });
   onMount(() => document.getElementById(scene)?.closest('section')?.scrollIntoView());
@@ -33,8 +35,14 @@
           GPS satellites are in it, each one weaker than the noise. Their codes dig them out.
         </p>
       </div>
-      <Search receiver={patch} bind:started auto={scene === 'search'} />
-      <Bury receiver={patch} />
+      <Search
+        receiver={patch}
+        bind:this={first}
+        bind:started
+        bind:missing
+        auto={scene === 'search'}
+      />
+      <Bury receiver={patch} {missing} retry={() => void first?.open()} />
       <Loudest receiver={dish} auto={scene === 'loudest'} />
       <WrongOne receiver={patch} auto={scene === 'wrong-one'} />
       <Clock auto={scene === 'clock'} />

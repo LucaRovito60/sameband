@@ -15,8 +15,10 @@
     started: boolean;
     /** Presses the first button by itself. */
     auto: boolean;
+    /** Why the recording is not there, if it is not. */
+    missing: string;
   }
-  let { receiver, started = $bindable(), auto }: Props = $props();
+  let { receiver, started = $bindable(), auto, missing = $bindable() }: Props = $props();
 
   const FIRST = 12;
   const WRONG: CodeName = 'u0';
@@ -39,12 +41,13 @@
     return () => clearInterval(timer);
   });
 
-  async function open() {
+  export async function open() {
     await attempt(async () => {
       const samples = await fetchRecording('patch');
       raw = spectra(samples);
       await receiver.open(samples);
     });
+    missing = raw ? '' : error;
     if (auto && raw) {
       // Long enough to see what the recording looks like.
       await new Promise((resolve) => setTimeout(resolve, 1200));
@@ -198,7 +201,7 @@
         {ridges}
         height={innerWidth < 700 ? 250 : 430}
         label={!shown
-          ? 'Spectra of the recording: noise at every frequency, and one narrow line of interference.'
+          ? 'Spectra of the recording: noise at every frequency, and two narrow lines of interference.'
           : `Match between the recording and the code, at every delay and Doppler shift. ${peak ? `The highest point is ${db(peak.peakToMedianDb)} above the typical level.` : `One peak for each satellite found: ${receiver.found.join(', ')}.`}`}
       />
     {:else}
@@ -230,7 +233,7 @@
   <div class="story" aria-live="polite">
     {#if stage === 'raw'}
       <p>
-        The narrow line is not a satellite. It is interference, and we don’t know where it comes
+        The narrow lines are not satellites. They are interference, and we don’t know where it comes
         from.
       </p>
     {:else if stage === 'satellite'}

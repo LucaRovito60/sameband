@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Acquisition, MARGIN_DB, type Peak, type Samples } from '../src/core/gps/acquisition';
+import { fault, toneRatio } from '../src/core/gps/quality';
 import { addNoise, matches } from '../src/core/gps/bury';
 import { caCode, SATELLITES, unusedCodes } from '../src/core/gps/cacode';
 import { cancelSatellite } from '../src/core/gps/cancel';
@@ -308,5 +309,59 @@ describe('burying a satellite', () => {
       if (found(31)) late++;
     }
     expect([early, late]).toEqual([0, 40]);
+  });
+});
+
+describe('recordings that must not be searched', () => {
+  const rate = 2.048e6;
+  const toned = (tones: number[], ratio: number, seed: number, sampleRateHz = rate): Samples => {
+    const n = (sampleRateHz / 1000) * 10;
+    const rng = new Rng(seed);
+    const amplitude = Math.sqrt((ratio * 1023 * 1000) / sampleRateHz / tones.length);
+    const re = new Float32Array(n);
+    const im = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      re[i] = rng.gaussian() * Math.SQRT1_2;
+      im[i] = rng.gaussian() * Math.SQRT1_2;
+      for (const f of tones) {
+        const angle = (2 * Math.PI * f * i) / sampleRateHz;
+        re[i] += amplitude * Math.cos(angle);
+        im[i] += amplitude * Math.sin(angle);
+      }
+    }
+    return { re, im, sampleRateHz };
+  };
+
+  it('refuses a file of equal bytes, whatever the byte', () => {
+    for (const byte of [0, 77, 127, 128, 255]) {
+      const data = new Uint8Array(4000 * 2 * 20).fill(byte);
+      expect(fault(decode(data.buffer, 'u8', 4e6))).toBe('constant');
+      expect(fault(decode(data.buffer, 'i8', 4e6))).toBe('constant');
+    }
+  });
+
+  it('refuses numbers read in the wrong format', () => {
+    // 16-bit noise opened as 32-bit floats: exponents all over the place.
+    const rng = new Rng(5);
+    const words = new Int16Array(2048 * 4 * 10).map(() => Math.round(300 * rng.gaussian()));
+    expect(fault(decode(words.buffer, 'f32', rate))).toBe('misread');
+  });
+
+  it('refuses strong tones: one, two, far from the centre, at other sample rates', () => {
+    const cases = [[1234], [-5310.5], [2100, -3333], [612_345], [100, 40_250, -90_000]];
+    cases.forEach((tones, i) => {
+      for (const sampleRateHz of [rate, 4e6, 10e6]) {
+        expect(fault(toned(tones, 4, 100 + i, sampleRateHz))).toBe('tone');
+        const measured = toneRatio(toned(tones, 4, 100 + i, sampleRateHz));
+        expect(Math.abs(10 * Math.log10(measured / 4))).toBeLessThan(1);
+      }
+    });
+  });
+
+  it('accepts noise, a weak tone and the real recordings', () => {
+    expect(fault(toned([1234], 0, 7))).toBeNull();
+    expect(fault(toned([1234], 0.5, 8))).toBeNull();
+    expect(fault(load('patch'))).toBeNull();
+    expect(fault(load('dish'))).toBeNull();
   });
 });
