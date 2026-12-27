@@ -15,7 +15,7 @@
   const FAULTS: Record<Fault, string> = {
     constant: 'Every sample in this part of the file is the same, so there is nothing to search.',
     misread: 'Read this way, the numbers do not look like radio. Check the sample format.',
-    tone: 'A few frequencies hold too much of the power in this file, so codes can’t be told apart.',
+    tone: 'A few frequencies hold too much of the power in this file, so codes can’t be told apart. There may still be satellites in it.',
   };
   const MAX_DOPPLER = [6, 12, 60];
 
