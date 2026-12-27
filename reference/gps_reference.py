@@ -1,0 +1,247 @@
+"""GPS L1 C/A receiver in NumPy: from raw samples to a position.
+
+Independent of the TypeScript core on purpose: the codes come from delayed copies
+of G2 instead of register taps, the search shifts the signal instead of its
+spectrum, and the equations are solved with numpy.linalg.
+
+Sources: IS-GPS-200 for codes, orbits and the message; the five-unknown position
+fix is the coarse-time solution of assisted GPS.
+"""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+C = 299_792_458.0
+L1 = 1575.42e6
+CHIP_RATE = 1.023e6
+MU = 3.986005e14
+OMEGA_E = 7.2921151467e-5
+F_REL = -4.442807633e-10
+MS = C * 1e-3
+
+# Delay of G2, in chips, for PRN 1 to 32.
+G2_DELAY = [5, 6, 7, 8, 17, 18, 139, 140, 141, 251, 252, 254, 255, 256, 257, 258]
+G2_DELAY += [469, 470, 471, 472, 473, 474, 509, 512, 513, 514, 515, 516, 859, 860, 861, 862]
+
+
+def g_sequences():
+    g1, g2, a, b = [1] * 10, [1] * 10, [], []
+    for _ in range(1023):
+        a.append(g1[9])
+        b.append(g2[9])
+        g1 = [g1[2] ^ g1[9]] + g1[:9]
+        g2 = [g2[1] ^ g2[2] ^ g2[5] ^ g2[7] ^ g2[8] ^ g2[9]] + g2[:9]
+    return np.array(a), np.array(b)
+
+
+G1, G2 = g_sequences()
+
+
+def ca_bits(prn):
+    return G1 ^ np.roll(G2, G2_DELAY[prn - 1])
+
+
+def ca_code(prn):
+    return 1.0 - 2.0 * ca_bits(prn)
+
+
+def sampled(code, chips):
+    return code[np.floor(chips).astype(int) % 1023]
+
+
+def search(x, fs, code, dopplers, n_ms):
+    """Sum over milliseconds of |correlation|^2; ratio of the peak to the median."""
+    n = round(fs / 1000)
+    t = np.arange(n_ms * n) / fs
+    reference = np.conj(np.fft.fft(sampled(code, np.arange(n) * CHIP_RATE / fs)))
+    best = (-1.0, 0.0, 0)
+    for d in dopplers:
+        blocks = (x[: n_ms * n] * np.exp(-2j * np.pi * d * t)).reshape(n_ms, n)
+        power = (np.abs(np.fft.ifft(np.fft.fft(blocks, axis=1) * reference, axis=1)) ** 2).sum(0)
+        k = int(power.argmax())
+        ratio = power[k] / np.median(power)
+        if ratio > best[0]:
+            best = (ratio, float(d), k)
+    return {"ratioDb": 10 * math.log10(best[0]), "dopplerHz": best[1], "phaseSamples": best[2]}
+
+
+def correlate_ms(x, fs, code, doppler, start_chips, offset, first, n_ms):
+    """Correlation of every code period, with the replica advanced by `offset` chips."""
+    n = round(fs / 1000)
+    i = np.arange(first, first + n_ms * n)
+    t = i / fs
+    chips = t * CHIP_RATE * (1 + doppler / L1) - start_chips + offset
+    return (x[i] * sampled(code, chips) * np.exp(-2j * np.pi * doppler * t)).reshape(n_ms, n).sum(1)
+
+
+def refine(x, fs, code, doppler, phase_samples):
+    """Doppler from the phase of the squared correlations, delay where early equals late."""
+    n = round(fs / 1000)
+    start = phase_samples / fs * CHIP_RATE
+    first = phase_samples
+    n_ms = (len(x) - first) // n
+    grid = np.arange(-12_500, 12_501) * 0.02
+    k = np.arange(n_ms) * 1e-3
+    for _ in range(4):
+        p = correlate_ms(x, fs, code, doppler, start, 0.0, first, n_ms)
+        spectrum = np.array(
+            [abs((p**2 * np.exp(-4j * np.pi * f * k)).sum()) for f in grid[::50]]
+        )
+        coarse = grid[::50][spectrum.argmax()]
+        near = coarse + np.arange(-100, 101) * 0.02
+        spectrum = np.array([abs((p**2 * np.exp(-4j * np.pi * f * k)).sum()) for f in near])
+        doppler += near[spectrum.argmax()]
+
+        def difference(shift):
+            early = correlate_ms(x, fs, code, doppler, start + shift, 0.5, first, n_ms)
+            late = correlate_ms(x, fs, code, doppler, start + shift, -0.5, first, n_ms)
+            return (abs(early) ** 2).sum() - (abs(late) ** 2).sum()
+
+        low, high = -0.6, 0.6
+        for _ in range(16):
+            middle = (low + high) / 2
+            if difference(middle) > 0:
+                high = middle  # the early replica wins: the code starts earlier
+            else:
+                low = middle
+        start += (low + high) / 2
+    return {"dopplerHz": doppler, "startChips": start % 1023, "prompt": p}
+
+
+# --- Orbits -----------------------------------------------------------------
+
+FIELDS = (
+    "af0 af1 af2 iode crs deltaN m0 cuc e cus sqrtA toe cic omega0 cis i0 crc omega omegaDot "
+    "iDot codesL2 week l2p accuracy health tgd iodc"
+).split()
+
+
+def read_rinex(text, prns):
+    """GPS records of a RINEX 3 navigation file."""
+    lines = text.split("\n")
+    i = next(k for k, line in enumerate(lines) if "END OF HEADER" in line) + 1
+    records = {p: [] for p in prns}
+    number = lambda s: float(s.replace("D", "E")) if s.strip() else 0.0
+    while i < len(lines):
+        if not lines[i].startswith("G"):
+            i += 1
+            continue
+        prn = int(lines[i][1:3])
+        values = [number(lines[i][23 + 19 * j : 42 + 19 * j]) for j in range(3)]
+        for row in range(1, 8):
+            values += [number(lines[i + row][4 + 19 * j : 23 + 19 * j]) for j in range(4)]
+        if prn in records:
+            records[prn].append(dict(zip(FIELDS, values)))
+        i += 8
+    return records
+
+
+def satellite(eph, t):
+    """Position in the Earth-fixed frame at GPS time t, and clock error."""
+    tk = (t - eph["toe"] + 302_400) % 604_800 - 302_400
+    a = eph["sqrtA"] ** 2
+    m = eph["m0"] + (math.sqrt(MU / a**3) + eph["deltaN"]) * tk
+    e = eph["e"]
+    ecc = m
+    for _ in range(20):
+        ecc = m + e * math.sin(ecc)
+    nu = math.atan2(math.sqrt(1 - e * e) * math.sin(ecc), math.cos(ecc) - e)
+    phi = nu + eph["omega"]
+    s2, c2 = math.sin(2 * phi), math.cos(2 * phi)
+    u = phi + eph["cus"] * s2 + eph["cuc"] * c2
+    r = a * (1 - e * math.cos(ecc)) + eph["crs"] * s2 + eph["crc"] * c2
+    i = eph["i0"] + eph["iDot"] * tk + eph["cis"] * s2 + eph["cic"] * c2
+    node = eph["omega0"] + (eph["omegaDot"] - OMEGA_E) * tk - OMEGA_E * eph["toe"]
+    px, py = r * math.cos(u), r * math.sin(u)
+    position = np.array(
+        [
+            px * math.cos(node) - py * math.cos(i) * math.sin(node),
+            px * math.sin(node) + py * math.cos(i) * math.cos(node),
+            py * math.sin(i),
+        ]
+    )
+    relativity = F_REL * e * eph["sqrtA"] * math.sin(ecc)
+    clock = eph["af0"] + eph["af1"] * tk + eph["af2"] * tk**2 + relativity - eph["tgd"]
+    return position, clock
+
+
+def pseudorange(eph, receiver, t):
+    """Range minus the satellite clock, for a signal received at t; and where the satellite was."""
+    travel = 0.075
+    for _ in range(5):
+        p, clock = satellite(eph, t - travel)
+        turn = OMEGA_E * travel
+        c, s = math.cos(turn), math.sin(turn)
+        p = np.array([c * p[0] + s * p[1], c * p[1] - s * p[0], p[2]])
+        distance = float(np.linalg.norm(p - receiver))
+        travel = distance / C
+    return distance - C * clock, p
+
+
+def geodetic(p):
+    """WGS 84 latitude, longitude (degrees) and height (m)."""
+    a, e2 = 6_378_137.0, 6.69437999014e-3
+    lon = math.atan2(p[1], p[0])
+    r = math.hypot(p[0], p[1])
+    lat = math.atan2(p[2], r * (1 - e2))
+    for _ in range(10):
+        n = a / math.sqrt(1 - e2 * math.sin(lat) ** 2)
+        h = r / math.cos(lat) - n
+        lat = math.atan2(p[2], r * (1 - e2 * n / (n + h)))
+    return math.degrees(lat), math.degrees(lon), h
+
+
+def troposphere(receiver, sat):
+    up = receiver / np.linalg.norm(receiver)
+    line = sat - receiver
+    return 2.4 / (float(line @ up) / float(np.linalg.norm(line)) + 0.02)
+
+
+def range_rate(eph, receiver, t):
+    return pseudorange(eph, receiver, t + 0.5)[0] - pseudorange(eph, receiver, t - 0.5)[0]
+
+
+def doppler_fix(measures, ephs, t):
+    """Position to about a kilometre from Doppler alone, with the height set to zero."""
+    prns = list(measures)
+    centre = sum(pseudorange(ephs[p], np.ones(3), t)[1] for p in prns)
+    state = np.append(centre / np.linalg.norm(centre) * 6_371_000, 0.0)
+    observed = np.array([-measures[p]["dopplerHz"] * C / L1 for p in prns])
+
+    def model(s):
+        rates = [range_rate(ephs[p], s[:3], t) + s[3] for p in prns]
+        return np.array([*rates, geodetic(s[:3])[2] * 1e-3])
+
+    for _ in range(12):
+        base = model(state)
+        steps = [100.0, 100.0, 100.0, 1.0]
+        jacobian = np.array(
+            [(model(state + np.eye(4)[j] * steps[j]) - base) / steps[j] for j in range(4)]
+        ).T
+        state = state + np.linalg.lstsq(jacobian, np.append(observed, 0.0) - base, rcond=None)[0]
+    return state[:3], state[3]
+
+
+def code_fix(measures, ephs, t, start):
+    """Position, clock and time error from code delays known modulo 1 ms."""
+    prns = list(measures)
+    receiver, shift, bias = start.copy(), 0.0, None
+    for _ in range(10):
+        rows, residuals = [], []
+        predicted = {p: pseudorange(ephs[p], receiver, t + shift) for p in prns}
+        measured = {p: measures[p]["startChips"] / CHIP_RATE * C for p in prns}
+        if bias is None:
+            bias = measured[prns[0]] - predicted[prns[0]][0]
+        for p in prns:
+            range_, sat = predicted[p]
+            r = measured[p] - range_ - troposphere(receiver, sat) - bias
+            residuals.append((r + MS / 2) % MS - MS / 2)
+            away = (receiver - sat) / np.linalg.norm(receiver - sat)
+            rows.append([*away, 1.0, range_rate(ephs[p], receiver, t + shift)])
+        step = np.linalg.lstsq(np.array(rows), np.array(residuals), rcond=None)[0]
+        receiver, bias, shift = receiver + step[:3], bias + step[3], shift + step[4]
+    left = np.array(residuals) - np.array(rows) @ step
+    return receiver, shift, left

@@ -30,10 +30,16 @@ export function homeToHash({ message, loudnessDb }: HomeState): string {
   return `#home${changes && `&${changes}`}`;
 }
 
+/** `#gps`: the receiver for real recordings. */
+export function isGps(hash: string): boolean {
+  return new URLSearchParams(hash.replace(/^#/, '')).has('gps');
+}
+
 /** The opening page a hash points to, or null if it points to a scene or to the lab. */
 export function homeFromHash(hash: string): HomeState | null {
   const params = new URLSearchParams(hash.replace(/^#/, ''));
-  if (params.has('scene') || params.has('lab') || params.has('check')) return null;
+  if (params.has('scene') || params.has('lab') || params.has('check') || params.has('gps'))
+    return null;
   const loud = Number(params.get('loud') || NaN);
   return {
     message: cleanMessage(params.get('msg') ?? '') || DEFAULT_HOME.message,

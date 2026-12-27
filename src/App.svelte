@@ -10,7 +10,7 @@
   import { checkFromHash, type CheckInput } from './lib/checker';
   import { DETECTORS } from './lib/detectors';
   import { Lab } from './lib/lab.svelte';
-  import { fromHash, homeFromHash, homeToHash, toHash, type HomeState } from './lib/url';
+  import { fromHash, homeFromHash, homeToHash, isGps, toHash, type HomeState } from './lib/url';
   import { SCENES, type Scene, type View } from './scenes/scenes';
 
   const ALL_VIEWS: View[] = ['errors', 'network', 'signals', 'constellations', 'correlation'];
@@ -20,6 +20,7 @@
   let home = $state.raw<HomeState | null>(homeFromHash(location.hash));
   /** The BER checker, when it is open: what its link asks for, and the link to what it shows now. */
   let check = $state.raw<Partial<CheckInput> | null>(checkFromHash(location.hash));
+  let gps = $state(isGps(location.hash));
   let checkHash = $state('#check');
   /** The opening plays only for a plain visit, not for a shared setup. */
   const opening = homeFromHash(location.hash) !== null && !location.hash.includes('&');
@@ -35,8 +36,9 @@
     const wasHome = home !== null;
     home = homeFromHash(location.hash);
     check = checkFromHash(location.hash);
-    if (home || check) {
-      if (wasHome && check) opened = true;
+    gps = isGps(location.hash);
+    if (home || check || gps) {
+      if (wasHome && !home) opened = true;
       lab.stopSweep();
       return;
     }
@@ -65,7 +67,9 @@
     };
   });
 
-  const hash = $derived(home ? homeToHash(home) : check ? checkHash : toHash(scene, lab.state));
+  const hash = $derived(
+    home ? homeToHash(home) : gps ? '#gps' : check ? checkHash : toHash(scene, lab.state),
+  );
 
   let urlTimer: ReturnType<typeof setTimeout> | undefined;
   $effect(() => {
@@ -87,13 +91,15 @@
   <title
     >{home
       ? 'SameBand: CDMA you can see'
-      : check
-        ? 'Is your BER curve right? | SameBand'
-        : `${scene ? scene.title : 'Free lab'} | SameBand`}</title
+      : gps
+        ? 'Find a satellite in the noise | SameBand'
+        : check
+          ? 'Is your BER curve right? | SameBand'
+          : `${scene ? scene.title : 'Free lab'} | SameBand`}</title
   >
 </svelte:head>
 
-<TopBar place={home ? 'home' : check ? 'check' : scene ? 'tour' : 'lab'} {scene} />
+<TopBar place={home ? 'home' : gps ? 'gps' : check ? 'check' : scene ? 'tour' : 'lab'} {scene} />
 
 {#if home}
   <Home
@@ -103,6 +109,10 @@
     onshare={copyLink}
     onchange={(next) => (home = next)}
   />
+{:else if gps}
+  {#await import('./components/gps/Gps.svelte') then { default: Gps }}
+    <Gps />
+  {/await}
 {:else if check}
   {#key check}
     <Checker initial={check} {copied} onshare={copyLink} onchange={(next) => (checkHash = next)} />

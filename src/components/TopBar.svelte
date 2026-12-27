@@ -3,14 +3,15 @@
   import { SCENES, type Scene } from '../scenes/scenes';
 
   interface Props {
-    place: 'home' | 'tour' | 'lab' | 'check';
+    place: 'home' | 'gps' | 'tour' | 'lab' | 'check';
     scene: Scene | null;
   }
   let { place, scene }: Props = $props();
 
   const PLACES = [
-    { id: 'tour', name: 'Guided tour', href: toHash(SCENES[0]) },
-    { id: 'lab', name: 'Free lab', href: '#lab' },
+    { id: 'gps', name: 'Real GPS', href: '#gps' },
+    { id: 'tour', name: 'Tour', href: toHash(SCENES[0]) },
+    { id: 'lab', name: 'Lab', href: '#lab' },
     { id: 'check', name: 'BER checker', href: '#check' },
   ] as const;
 </script>
