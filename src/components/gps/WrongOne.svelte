@@ -175,8 +175,8 @@
         <p>
           {#if code.get(leftOut)!.orbit.health !== 0}
             Satellite {leftOut} was itself warning receivers that day: its message carried health code
-            {code.get(leftOut)!.orbit.health}, and only 0 means healthy. We found it without
-            alone.
+            {code.get(leftOut)!.orbit.health}, and only 0 means healthy. We found it without looking
+            at that code.
           {/if}
           Without it, the point moved by {metres(moved)} m{#if city && city.km <= 50}, and the
             antenna is in the {city.name} area{/if}.

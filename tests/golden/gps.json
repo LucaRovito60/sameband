@@ -1,0 +1,666 @@
+{
+ "codes": {
+  "1": "11001000001110010100",
+  "2": "11100100001110000011",
+  "3": "11110010001110001000",
+  "4": "11111001001110001101",
+  "5": "10010110110001000110",
+  "6": "11001011010001101010",
+  "7": "10010110011111111101",
+  "8": "11001011000110110111",
+  "9": "11100101101010010010",
+  "10": "11010001001010001001",
+  "11": "11101000101100001101",
+  "12": "11111010000110101110",
+  "13": "11111101001010011110",
+  "14": "11111110101100000110",
+  "15": "11111111011111001010",
+  "16": "11111111100110101100",
+  "17": "10011011100000000100",
+  "18": "11001101111001001011",
+  "19": "11100110110101101100",
+  "20": "11110011010011111111",
+  "21": "11111001100000110110",
+  "22": "11111100111001010010",
+  "23": "10001100111101111000",
+  "24": "11110001101000010000",
+  "25": "11111000111101000001",
+  "26": "11111100010111101001",
+  "27": "11111110000010111101",
+  "28": "11111111001000010111",
+  "29": "10010101111001100101",
+  "30": "11001010110101111011",
+  "31": "11100101010011110100",
+  "32": "11110010100000110011"
+ },
+ "patch": {
+  "unusedMaxDb": 5.629757,
+  "satellites": {
+   "1": {
+    "ratioDb": 5.501604,
+    "dopplerHz": -3000.0,
+    "phaseSamples": 2963
+   },
+   "2": {
+    "ratioDb": 9.437323,
+    "dopplerHz": 1750.0,
+    "phaseSamples": 1033
+   },
+   "3": {
+    "ratioDb": 5.83153,
+    "dopplerHz": -1000.0,
+    "phaseSamples": 174
+   },
+   "4": {
+    "ratioDb": 5.338487,
+    "dopplerHz": 5750.0,
+    "phaseSamples": 1011
+   },
+   "5": {
+    "ratioDb": 5.643204,
+    "dopplerHz": -2000.0,
+    "phaseSamples": 1195
+   },
+   "6": {
+    "ratioDb": 4.968373,
+    "dopplerHz": 2000.0,
+    "phaseSamples": 3283
+   },
+   "7": {
+    "ratioDb": 5.599009,
+    "dopplerHz": -4250.0,
+    "phaseSamples": 2985
+   },
+   "8": {
+    "ratioDb": 4.960896,
+    "dopplerHz": 3750.0,
+    "phaseSamples": 3229
+   },
+   "9": {
+    "ratioDb": 5.250021,
+    "dopplerHz": 3750.0,
+    "phaseSamples": 464
+   },
+   "10": {
+    "ratioDb": 5.952382,
+    "dopplerHz": -1250.0,
+    "phaseSamples": 1789
+   },
+   "11": {
+    "ratioDb": 15.398341,
+    "dopplerHz": 2250.0,
+    "phaseSamples": 3273
+   },
+   "12": {
+    "ratioDb": 17.2621,
+    "dopplerHz": -250.0,
+    "phaseSamples": 3408
+   },
+   "13": {
+    "ratioDb": 5.447875,
+    "dopplerHz": 750.0,
+    "phaseSamples": 566
+   },
+   "14": {
+    "ratioDb": 5.042393,
+    "dopplerHz": -5000.0,
+    "phaseSamples": 464
+   },
+   "15": {
+    "ratioDb": 5.456004,
+    "dopplerHz": -3750.0,
+    "phaseSamples": 3756
+   },
+   "16": {
+    "ratioDb": 5.647701,
+    "dopplerHz": 1750.0,
+    "phaseSamples": 1144
+   },
+   "17": {
+    "ratioDb": 5.671814,
+    "dopplerHz": 500.0,
+    "phaseSamples": 3889
+   },
+   "18": {
+    "ratioDb": 5.336281,
+    "dopplerHz": 5750.0,
+    "phaseSamples": 2795
+   },
+   "19": {
+    "ratioDb": 5.248214,
+    "dopplerHz": 4250.0,
+    "phaseSamples": 3318
+   },
+   "20": {
+    "ratioDb": 5.310633,
+    "dopplerHz": 1500.0,
+    "phaseSamples": 1699
+   },
+   "21": {
+    "ratioDb": 4.959406,
+    "dopplerHz": -5000.0,
+    "phaseSamples": 2404
+   },
+   "22": {
+    "ratioDb": 13.888648,
+    "dopplerHz": 2500.0,
+    "phaseSamples": 2182
+   },
+   "23": {
+    "ratioDb": 5.275212,
+    "dopplerHz": -5000.0,
+    "phaseSamples": 1525
+   },
+   "24": {
+    "ratioDb": 5.355288,
+    "dopplerHz": 1000.0,
+    "phaseSamples": 1187
+   },
+   "25": {
+    "ratioDb": 16.180884,
+    "dopplerHz": 1750.0,
+    "phaseSamples": 2338
+   },
+   "26": {
+    "ratioDb": 5.57488,
+    "dopplerHz": 2000.0,
+    "phaseSamples": 1959
+   },
+   "27": {
+    "ratioDb": 5.417393,
+    "dopplerHz": -2500.0,
+    "phaseSamples": 1911
+   },
+   "28": {
+    "ratioDb": 5.198391,
+    "dopplerHz": 2750.0,
+    "phaseSamples": 3757
+   },
+   "29": {
+    "ratioDb": 5.338726,
+    "dopplerHz": 3000.0,
+    "phaseSamples": 3858
+   },
+   "30": {
+    "ratioDb": 5.016926,
+    "dopplerHz": -2500.0,
+    "phaseSamples": 53
+   },
+   "31": {
+    "ratioDb": 15.921104,
+    "dopplerHz": 5000.0,
+    "phaseSamples": 1812
+   },
+   "32": {
+    "ratioDb": 16.719939,
+    "dopplerHz": 1000.0,
+    "phaseSamples": 1339
+   }
+  }
+ },
+ "measures": {
+  "2": {
+   "dopplerHz": 1716.1,
+   "startChips": 264.161424
+  },
+  "11": {
+   "dopplerHz": 2338.02,
+   "startChips": 837.181499
+  },
+  "12": {
+   "dopplerHz": -239.5,
+   "startChips": 871.481413
+  },
+  "22": {
+   "dopplerHz": 2556.76,
+   "startChips": 557.947403
+  },
+  "25": {
+   "dopplerHz": 1652.66,
+   "startChips": 597.967377
+  },
+  "31": {
+   "dopplerHz": 4988.04,
+   "startChips": 463.478546
+  },
+  "32": {
+   "dopplerHz": 920.9,
+   "startChips": 342.577186
+  }
+ },
+ "fixes": {
+  "all": {
+   "timeErrorS": 0.915486,
+   "residuals": [
+    272.394177,
+    -209.379803,
+    -53.280284,
+    -56.266746,
+    -17.534902,
+    30.356366,
+    33.711191
+   ],
+   "metresFromGood": 1029.813649
+  },
+  "2": {
+   "timeErrorS": 1.139481,
+   "residuals": [
+    -15.41204,
+    11.613557,
+    -77.022192,
+    1.341447,
+    39.406708,
+    40.07252
+   ],
+   "metresFromGood": 1324.553356
+  },
+  "11": {
+   "timeErrorS": 0.030356,
+   "residuals": [
+    -0.381912,
+    0.295704,
+    -1.390447,
+    0.050463,
+    0.709026,
+    0.717165
+   ],
+   "metresFromGood": 0.0
+  },
+  "12": {
+   "timeErrorS": 3.756974,
+   "residuals": [
+    112.245916,
+    -115.398767,
+    -168.607348,
+    -4.731379,
+    86.915686,
+    89.575893
+   ],
+   "metresFromGood": 4172.569824
+  },
+  "22": {
+   "timeErrorS": 0.964577,
+   "residuals": [
+    276.709727,
+    -201.259401,
+    -62.742965,
+    -18.809044,
+    1.593308,
+    4.508376
+   ],
+   "metresFromGood": 1092.192533
+  },
+  "25": {
+   "timeErrorS": -4.399018,
+   "residuals": [
+    36.473136,
+    -53.264195,
+    11.778306,
+    -134.593516,
+    69.016319,
+    70.589948
+   ],
+   "metresFromGood": 15713.664462
+  },
+  "31": {
+   "timeErrorS": 0.907479,
+   "residuals": [
+    276.27582,
+    -200.330863,
+    -63.101079,
+    3.114336,
+    -18.83861,
+    2.880396
+   ],
+   "metresFromGood": 786.47684
+  },
+  "32": {
+   "timeErrorS": 0.973792,
+   "residuals": [
+    275.334387,
+    -198.52875,
+    -63.737822,
+    8.622483,
+    -18.863328,
+    -2.82697
+   ],
+   "metresFromGood": 1320.583861
+  }
+ },
+ "dish": {
+  "unusedMaxDb": 8.245188,
+  "satellites": {
+   "1": {
+    "ratioDb": 7.715008,
+    "dopplerHz": -3750.0,
+    "phaseSamples": 1971
+   },
+   "2": {
+    "ratioDb": 7.943849,
+    "dopplerHz": -3750.0,
+    "phaseSamples": 1494
+   },
+   "3": {
+    "ratioDb": 7.385209,
+    "dopplerHz": 3000.0,
+    "phaseSamples": 827
+   },
+   "4": {
+    "ratioDb": 7.85409,
+    "dopplerHz": 1000.0,
+    "phaseSamples": 1926
+   },
+   "5": {
+    "ratioDb": 7.605311,
+    "dopplerHz": 3000.0,
+    "phaseSamples": 1705
+   },
+   "6": {
+    "ratioDb": 27.193992,
+    "dopplerHz": 1750.0,
+    "phaseSamples": 536
+   },
+   "7": {
+    "ratioDb": 7.312651,
+    "dopplerHz": 500.0,
+    "phaseSamples": 121
+   },
+   "8": {
+    "ratioDb": 7.698837,
+    "dopplerHz": -5000.0,
+    "phaseSamples": 1969
+   },
+   "9": {
+    "ratioDb": 7.495422,
+    "dopplerHz": 3500.0,
+    "phaseSamples": 1732
+   },
+   "10": {
+    "ratioDb": 7.282874,
+    "dopplerHz": -5500.0,
+    "phaseSamples": 1814
+   },
+   "11": {
+    "ratioDb": 7.427868,
+    "dopplerHz": -5750.0,
+    "phaseSamples": 456
+   },
+   "12": {
+    "ratioDb": 7.217655,
+    "dopplerHz": 500.0,
+    "phaseSamples": 1963
+   },
+   "13": {
+    "ratioDb": 7.872749,
+    "dopplerHz": 2500.0,
+    "phaseSamples": 57
+   },
+   "14": {
+    "ratioDb": 7.38713,
+    "dopplerHz": 1750.0,
+    "phaseSamples": 498
+   },
+   "15": {
+    "ratioDb": 7.413157,
+    "dopplerHz": 2500.0,
+    "phaseSamples": 395
+   },
+   "16": {
+    "ratioDb": 7.175691,
+    "dopplerHz": 5250.0,
+    "phaseSamples": 962
+   },
+   "17": {
+    "ratioDb": 7.381193,
+    "dopplerHz": 1750.0,
+    "phaseSamples": 525
+   },
+   "18": {
+    "ratioDb": 8.691432,
+    "dopplerHz": 1750.0,
+    "phaseSamples": 1567
+   },
+   "19": {
+    "ratioDb": 10.942014,
+    "dopplerHz": -500.0,
+    "phaseSamples": 1167
+   },
+   "20": {
+    "ratioDb": 7.574167,
+    "dopplerHz": 1750.0,
+    "phaseSamples": 1434
+   },
+   "21": {
+    "ratioDb": 7.586164,
+    "dopplerHz": 1750.0,
+    "phaseSamples": 46
+   },
+   "22": {
+    "ratioDb": 7.607815,
+    "dopplerHz": 500.0,
+    "phaseSamples": 131
+   },
+   "23": {
+    "ratioDb": 7.891943,
+    "dopplerHz": 1750.0,
+    "phaseSamples": 572
+   },
+   "24": {
+    "ratioDb": 7.077937,
+    "dopplerHz": 2500.0,
+    "phaseSamples": 1261
+   },
+   "25": {
+    "ratioDb": 7.30385,
+    "dopplerHz": 1750.0,
+    "phaseSamples": 87
+   },
+   "26": {
+    "ratioDb": 8.369405,
+    "dopplerHz": 1750.0,
+    "phaseSamples": 1778
+   },
+   "27": {
+    "ratioDb": 7.358895,
+    "dopplerHz": 4250.0,
+    "phaseSamples": 540
+   },
+   "28": {
+    "ratioDb": 7.686562,
+    "dopplerHz": 1750.0,
+    "phaseSamples": 771
+   },
+   "29": {
+    "ratioDb": 7.270799,
+    "dopplerHz": 1750.0,
+    "phaseSamples": 455
+   },
+   "30": {
+    "ratioDb": 7.286039,
+    "dopplerHz": 1750.0,
+    "phaseSamples": 566
+   },
+   "31": {
+    "ratioDb": 7.533,
+    "dopplerHz": 1750.0,
+    "phaseSamples": 1860
+   },
+   "32": {
+    "ratioDb": 7.833834,
+    "dopplerHz": 1000.0,
+    "phaseSamples": 624
+   }
+  }
+ },
+ "dishWithout6": {
+  "unusedMaxDb": 2.629928,
+  "satellites": {
+   "1": {
+    "ratioDb": 2.58793,
+    "dopplerHz": -5500.0,
+    "phaseSamples": 939
+   },
+   "2": {
+    "ratioDb": 2.484127,
+    "dopplerHz": -3000.0,
+    "phaseSamples": 1262
+   },
+   "3": {
+    "ratioDb": 2.611814,
+    "dopplerHz": -250.0,
+    "phaseSamples": 1502
+   },
+   "4": {
+    "ratioDb": 2.445577,
+    "dopplerHz": -6000.0,
+    "phaseSamples": 423
+   },
+   "5": {
+    "ratioDb": 2.537566,
+    "dopplerHz": 1000.0,
+    "phaseSamples": 1375
+   },
+   "6": {
+    "ratioDb": 2.568986,
+    "dopplerHz": -4500.0,
+    "phaseSamples": 1119
+   },
+   "7": {
+    "ratioDb": 2.746821,
+    "dopplerHz": 500.0,
+    "phaseSamples": 1604
+   },
+   "8": {
+    "ratioDb": 2.438111,
+    "dopplerHz": -500.0,
+    "phaseSamples": 1596
+   },
+   "9": {
+    "ratioDb": 2.372362,
+    "dopplerHz": -3500.0,
+    "phaseSamples": 906
+   },
+   "10": {
+    "ratioDb": 2.553741,
+    "dopplerHz": -5250.0,
+    "phaseSamples": 26
+   },
+   "11": {
+    "ratioDb": 6.015855,
+    "dopplerHz": 4000.0,
+    "phaseSamples": 567
+   },
+   "12": {
+    "ratioDb": 3.52942,
+    "dopplerHz": 3500.0,
+    "phaseSamples": 1438
+   },
+   "13": {
+    "ratioDb": 2.385848,
+    "dopplerHz": 3250.0,
+    "phaseSamples": 1498
+   },
+   "14": {
+    "ratioDb": 6.619034,
+    "dopplerHz": -2250.0,
+    "phaseSamples": 934
+   },
+   "15": {
+    "ratioDb": 2.337001,
+    "dopplerHz": -1750.0,
+    "phaseSamples": 59
+   },
+   "16": {
+    "ratioDb": 2.303119,
+    "dopplerHz": 1750.0,
+    "phaseSamples": 501
+   },
+   "17": {
+    "ratioDb": 2.627307,
+    "dopplerHz": -2000.0,
+    "phaseSamples": 321
+   },
+   "18": {
+    "ratioDb": 2.490218,
+    "dopplerHz": -5750.0,
+    "phaseSamples": 263
+   },
+   "19": {
+    "ratioDb": 11.896843,
+    "dopplerHz": -500.0,
+    "phaseSamples": 1167
+   },
+   "20": {
+    "ratioDb": 2.325611,
+    "dopplerHz": 2500.0,
+    "phaseSamples": 544
+   },
+   "21": {
+    "ratioDb": 2.362526,
+    "dopplerHz": 500.0,
+    "phaseSamples": 200
+   },
+   "22": {
+    "ratioDb": 5.601485,
+    "dopplerHz": -1500.0,
+    "phaseSamples": 278
+   },
+   "23": {
+    "ratioDb": 2.32821,
+    "dopplerHz": -5000.0,
+    "phaseSamples": 1031
+   },
+   "24": {
+    "ratioDb": 4.012486,
+    "dopplerHz": 250.0,
+    "phaseSamples": 63
+   },
+   "25": {
+    "ratioDb": 2.543063,
+    "dopplerHz": 2000.0,
+    "phaseSamples": 1731
+   },
+   "26": {
+    "ratioDb": 2.284813,
+    "dopplerHz": -1250.0,
+    "phaseSamples": 1758
+   },
+   "27": {
+    "ratioDb": 2.349179,
+    "dopplerHz": 0.0,
+    "phaseSamples": 1457
+   },
+   "28": {
+    "ratioDb": 2.293209,
+    "dopplerHz": -4250.0,
+    "phaseSamples": 1891
+   },
+   "29": {
+    "ratioDb": 2.530393,
+    "dopplerHz": -5000.0,
+    "phaseSamples": 759
+   },
+   "30": {
+    "ratioDb": 2.517337,
+    "dopplerHz": 1000.0,
+    "phaseSamples": 1778
+   },
+   "31": {
+    "ratioDb": 2.272772,
+    "dopplerHz": 0.0,
+    "phaseSamples": 1418
+   },
+   "32": {
+    "ratioDb": 2.588731,
+    "dopplerHz": -5750.0,
+    "phaseSamples": 1072
+   }
+  }
+ },
+ "message": {
+  "first": 19,
+  "start": 34,
+  "timeOfWeekS": 592050,
+  "week": 357
+ }
+}

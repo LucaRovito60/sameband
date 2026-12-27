@@ -3,8 +3,10 @@
   import { DEFAULT_SEARCH } from '../../core/gps/acquisition';
   import { Receiver } from '../../lib/receiver.svelte';
   import ChipEdge from '../ChipEdge.svelte';
+  import Clock from './Clock.svelte';
   import Loudest from './Loudest.svelte';
   import WrongOne from './WrongOne.svelte';
+  import OwnFile from './OwnFile.svelte';
   import Search from './Search.svelte';
 
   let started = $state(false);
@@ -29,12 +31,32 @@
       <Search receiver={patch} bind:started />
       <Loudest receiver={dish} />
       <WrongOne receiver={patch} />
+      <Clock />
+      <OwnFile />
+      <footer>
+        <p class="note">
+          First recording: <a href="https://doi.org/10.5281/zenodo.6394603">
+            Recording of GPS L1 signals
+          </a>
+          by Daniel Estévez, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>,
+          cut short and converted to 8 bits. Second: from
+          <a href="https://github.com/ohmdsp/gps-acquisition">gps-acquisition</a> by David Ohm, MIT License,
+          cut short and reduced to 8 bits or 1 bit. Orbits: International GNSS Service, by way of BKG.
+          Coastlines: Natural Earth.
+        </p>
+      </footer>
     </div>
   </div>
   <ChipEdge />
 </main>
 
 <style>
+  footer {
+    margin-top: 2rem;
+  }
+  footer p {
+    max-width: 45rem;
+  }
   .open :global(section) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

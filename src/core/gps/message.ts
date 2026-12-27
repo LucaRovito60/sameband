@@ -7,7 +7,7 @@ import { correlate, type Lock } from './tracking';
 
 export const PERIODS_PER_BIT = 20;
 const PREAMBLE = [1, 0, 0, 0, 1, 0, 1, 1];
-const WORD = 30;
+export const WORD = 30;
 
 /** Data bits (1 to 24) that enter each of the six check bits, after the last two of the word before. */
 const PARITY: readonly (readonly number[])[] = [
@@ -137,9 +137,10 @@ export const LEAP_SECONDS = 18;
 const GPS_EPOCH_MS = Date.UTC(1980, 0, 6);
 const WEEK_MS = 604_800_000;
 
-/** UTC, choosing the 1024-week cycle closest to `nearMs`. */
-export function toUtc(week: number, timeOfWeekS: number, nearMs: number): Date {
-  const cycle = Math.round((nearMs - GPS_EPOCH_MS - week * WEEK_MS) / (1024 * WEEK_MS));
-  const weeks = week + 1024 * Math.max(cycle, 0);
+/** UTC, in the latest cycle of 1024 weeks that is not after `nowMs`. */
+export function toUtc(week: number, timeOfWeekS: number, nowMs: number): Date {
+  const weeksNow = Math.floor((nowMs - GPS_EPOCH_MS) / WEEK_MS);
+  const cycle = Math.max(Math.floor((weeksNow - week) / 1024), 0);
+  const weeks = week + 1024 * cycle;
   return new Date(GPS_EPOCH_MS + weeks * WEEK_MS + (timeOfWeekS - LEAP_SECONDS) * 1000);
 }

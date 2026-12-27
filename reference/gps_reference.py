@@ -245,3 +245,70 @@ def code_fix(measures, ephs, t, start):
         receiver, bias, shift = receiver + step[:3], bias + step[3], shift + step[4]
     left = np.array(residuals) - np.array(rows) @ step
     return receiver, shift, left
+
+
+# --- Removing a satellite ---------------------------------------------------
+
+
+def cancel(x, fs, code, doppler, start_chips):
+    """Subtracts, code period by code period, the best fit of three replicas half a chip apart."""
+    n = round(fs / 1000)
+    i = np.arange(len(x))
+    t = i / fs
+    chips = t * CHIP_RATE * (1 + doppler / L1) - start_chips
+    carrier = np.exp(2j * np.pi * doppler * t)
+    replicas = np.stack([sampled(code, chips + o) * carrier for o in (0.0, 0.5, -0.5)], axis=1)
+    out = x.astype(complex)
+    # Blocks follow the code, so that a data bit never changes inside one.
+    first = round(start_chips / CHIP_RATE * fs) % n
+    edges = [0, *range(first, len(x), n), len(x)]
+    for a, b in zip(edges, edges[1:]):
+        if b > a:
+            fit = np.linalg.lstsq(replicas[a:b], out[a:b], rcond=None)[0]
+            out[a:b] -= replicas[a:b] @ fit
+    return out
+
+
+# --- The navigation message -------------------------------------------------
+
+# Bits of each parity equation: D29* and D30* of the word before, then the 24 data bits.
+PARITY_MASKS = [0xBB1F3480, 0x5D8F9A40, 0xAEC7CD00, 0x5763E680, 0x6BB1F340, 0x8B7A89C0]
+
+
+def message_bits(prompt):
+    """Data bits, up to a common sign, and the code period where the first one starts."""
+    kernel = np.ones(101)
+    phase = np.unwrap(np.angle(np.convolve(prompt**2, kernel, mode="same"))) / 2
+    level = (prompt * np.exp(-1j * phase)).real
+    flips = np.nonzero(np.diff(np.sign(level)))[0] + 1
+    first = int(np.bincount(flips % 20, minlength=20).argmax())
+    count = (len(level) - first) // 20
+    sums = level[first : first + 20 * count].reshape(count, 20).sum(1)
+    return first, (sums < 0).astype(int)
+
+
+def word_value(bits, start):
+    """The 24 data bits as a number, or None if the parity fails."""
+    d29, d30 = int(bits[start - 2]), int(bits[start - 1])
+    data = [int(b) ^ d30 for b in bits[start : start + 24]]
+    register = int("".join(map(str, [d29, d30, *data])), 2) << 6
+    for mask, sent in zip(PARITY_MASKS, bits[start + 24 : start + 30]):
+        if bin(register & mask).count("1") % 2 != sent:
+            return None
+    return int("".join(map(str, data)), 2)
+
+
+def read_time(bits):
+    """First subframe 1 with three good words: its place, seconds of the week, week modulo 1024."""
+    for candidate in (bits, 1 - bits):
+        for start in range(2, len(bits) - 89):
+            words = [word_value(candidate, start + 30 * k) for k in range(3)]
+            if None in words or words[0] >> 16 != 0b10001011:
+                continue
+            if (words[1] >> 2) & 7 == 1:
+                return {
+                    "start": start,
+                    "timeOfWeekS": (words[1] >> 7) * 6 - 6,
+                    "week": words[2] >> 14,
+                }
+    return None
