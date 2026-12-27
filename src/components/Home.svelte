@@ -169,7 +169,7 @@
 <main>
   {#if !shared}
     <section class="band" aria-labelledby="gps-title">
-      <div class="wrap stage sky">
+      <div class="wrap hero">
         <div class="intro">
           <h1 id="gps-title" tabindex="-1">Dig a GPS satellite out of the noise</h1>
           <p>
@@ -179,12 +179,13 @@
           <a class="button primary big" href="#gps=search">Look for satellites</a>
         </div>
         <a class="peaks" href="#gps=search" tabindex="-1" aria-hidden="true">
-          <img src="./gps/seven.webp" width="1424" height="757" alt="" />
+          <img src="./gps/seven.webp" width="1600" height="677" alt="" />
         </a>
       </div>
     </section>
   {/if}
-  <section class={['band', { second: !shared }]} aria-label="Live demo" bind:this={demo}>
+  <ChipEdge />
+  <section class="demo" aria-label="Live demo" bind:this={demo}>
     <div class="wrap stage">
       <div class="intro">
         <svelte:element this={shared ? 'h1' : 'h2'} class="title" tabindex="-1">
@@ -232,7 +233,7 @@
       <div class="readers">
         {#each readers as reader (reader.name)}
           <div class="reader">
-            <h2>{reader.name}</h2>
+            <h3>{reader.name}</h3>
             <p class="visually-hidden">reads: {reader.text}</p>
             <div class="text" aria-hidden="true">
               {#each reader.text as ch, i (i)}
@@ -259,78 +260,90 @@
       </figcaption>
     </figure>
   </section>
-  <ChipEdge />
 
-  <div class="wrap">
+  <div class="wrap rest">
     <p class="about">
-      This is CDMA, the idea behind GPS and 3G phones. This second demo is not a recording: every
+      This is CDMA, the idea behind GPS and 3G phones. The demo above is not a recording: every
       character is simulated chip by chip in your browser, with noise. The detectors are the
       textbook ones, and their error rates are checked against theory.
     </p>
-    <div class="paths">
-      <section>
-        <svg viewBox="0 0 300 90" aria-hidden="true">
-          <path class="one" d="M0 34V12H40V34H60V12H80V34H120V12H180V34H200V12H220V34H300" />
-          <path class="two" d="M0 56V78H20V56H60V78H100V56H140V78H160V56H220V78H260V56H300" />
-        </svg>
-        <h2>See how it works</h2>
-        <p>
-          Eight short steps, from one radio alone to a neural network, a jammer and radios out of
-          step.
-        </p>
-        <a class="button primary" href={toHash(SCENES[0])}>Start the tour</a>
-      </section>
-      <section>
-        <svg viewBox="0 0 300 90" aria-hidden="true">
-          <path class="axis" d="M150 6V84" />
-          {#each CLOUD as [x, y, sent], i (i)}
-            <circle class={sent > 0 ? 'one' : 'two'} cx={x} cy={y} r="4" />
-          {/each}
-        </svg>
-        <h2>Try your own case</h2>
-        <p>Up to 16 users, three families of codes, any power. Six receivers side by side.</p>
-        <a class="button" href="#lab">Open the free lab</a>
-      </section>
-      <section>
-        <svg viewBox="0 0 300 90" aria-hidden="true">
-          <path class="axis" d="M10 8C120 14 190 34 236 86" />
-          <path class="one" d="M10 6C130 8 220 24 290 74" stroke-dasharray="7 5" />
-          {#each [[60, 9], [120, 15], [180, 28], [236, 47]] as [x, y] (x)}
-            <circle class="one" cx={x} cy={y} r="5" />
-          {/each}
-        </svg>
-        <h2>Check your simulation</h2>
-        <p>
-          Paste the errors you counted. See whether your BER curve is right, how many dB it is off,
-          and why it may be.
-        </p>
-        <a class="button" href="#check">Check a BER curve</a>
-      </section>
-    </div>
+    <ul class="paths">
+      <li>
+        <a href={toHash(SCENES[0])}>
+          <svg viewBox="0 0 300 90" aria-hidden="true">
+            <path class="one" d="M0 34V12H40V34H60V12H80V34H120V12H180V34H200V12H220V34H300" />
+            <path class="two" d="M0 56V78H20V56H60V78H100V56H140V78H160V56H220V78H260V56H300" />
+          </svg>
+          <span class="what">
+            <strong>See how it works</strong>
+            <span>
+              Eight short steps, from one radio alone to a neural network, a jammer and radios out
+              of step.
+            </span>
+          </span>
+          <span class="go">Start the tour</span>
+        </a>
+      </li>
+      <li>
+        <a href="#lab">
+          <svg viewBox="0 0 300 90" aria-hidden="true">
+            <path class="axis" d="M150 6V84" />
+            {#each CLOUD as [x, y, sent], i (i)}
+              <circle class={sent > 0 ? 'one' : 'two'} cx={x} cy={y} r="4" />
+            {/each}
+          </svg>
+          <span class="what">
+            <strong>Try your own case</strong>
+            <span>
+              Up to 16 users, three families of codes, any power. Six receivers side by side.
+            </span>
+          </span>
+          <span class="go">Open the free lab</span>
+        </a>
+      </li>
+      <li>
+        <a href="#check">
+          <svg viewBox="0 0 300 90" aria-hidden="true">
+            <path class="axis" d="M10 8C120 14 190 34 236 86" />
+            <path class="one" d="M10 6C130 8 220 24 290 74" stroke-dasharray="7 5" />
+            {#each [[60, 9], [120, 15], [180, 28], [236, 47]] as [x, y] (x)}
+              <circle class="one" cx={x} cy={y} r="5" />
+            {/each}
+          </svg>
+          <span class="what">
+            <strong>Check your simulation</strong>
+            <span>
+              Paste the errors you counted. See whether your BER curve is right, how many dB it is
+              off, and why it may be.
+            </span>
+          </span>
+          <span class="go">Check a BER curve</span>
+        </a>
+      </li>
+    </ul>
   </div>
 </main>
 
 <style>
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    padding-top: 1.1rem;
+  }
   .stage {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
-    padding-top: 1.1rem;
+    padding-top: 2.25rem;
   }
   .intro {
     display: grid;
-    gap: 0.6rem;
-  }
-  .second {
-    padding-top: 1.5rem;
-  }
-  .second > .stage {
-    padding-top: 2rem;
-    border-top: 1px solid var(--line);
+    gap: 0.75rem;
+    justify-items: start;
   }
   .big {
-    justify-self: start;
-    margin-top: 0.5rem;
+    margin-top: 0.4rem;
     padding: 0.7rem 1.4rem;
     font-size: 1.125rem;
   }
@@ -339,14 +352,18 @@
     width: 100%;
     height: auto;
   }
-  h1,
+  h1 {
+    max-width: 14ch;
+    font-size: clamp(2.1rem, 1.2rem + 4.2vw, 4.5rem);
+    line-height: 1;
+  }
   .title {
-    font-size: clamp(1.9rem, 1.1rem + 3.6vw, 4rem);
-    line-height: 1.02;
-    letter-spacing: -0.03em;
+    font-size: clamp(1.6rem, 1.2rem + 1.9vw, 2.75rem);
+    line-height: 1.08;
   }
   .intro p {
-    font-size: clamp(1rem, 0.95rem + 0.3vw, 1.25rem);
+    max-width: 34rem;
+    font-size: clamp(1rem, 0.95rem + 0.3vw, 1.2rem);
     color: var(--ink-soft);
   }
   .controls {
@@ -362,17 +379,17 @@
     display: inline-block;
     min-width: 3.1ch;
     text-align: right;
-    font-weight: 750;
+    font-weight: 700;
   }
   #message {
     width: 100%;
-    font-weight: 650;
+    font-weight: 700;
   }
   .readers {
     display: grid;
     gap: 1.25rem;
   }
-  .reader h2 {
+  .reader h3 {
     font-size: 1.0625rem;
   }
   .text {
@@ -394,11 +411,12 @@
     border-bottom-color: var(--danger);
   }
   .verdict {
-    font-weight: 650;
+    font-weight: 700;
   }
   figure {
     margin: 0;
-    padding: 1rem 0 1.25rem;
+    padding: 1rem 0 2rem;
+    border-bottom: 1px solid var(--line);
   }
   figcaption {
     display: flex;
@@ -421,24 +439,45 @@
     border-color: var(--user1);
   }
   .about {
-    padding: 1.75rem 0 2.25rem;
+    padding: 2rem 0 1.5rem;
   }
   .paths {
-    display: grid;
-    gap: 2.5rem;
-    padding-bottom: 4rem;
+    margin: 0;
+    padding: 0 0 3rem;
+    list-style: none;
   }
-  .paths section {
+  .paths a {
     display: grid;
-    justify-items: start;
-    align-content: start;
     gap: 0.6rem;
+    padding: 1.5rem 0;
+    border-top: 1px solid var(--line);
+    text-decoration: none;
+  }
+  .what {
+    display: grid;
+    gap: 0.25rem;
+    max-width: 34rem;
+  }
+  .what strong {
+    font-size: 1.375rem;
+    line-height: 1.2;
+  }
+  .what span {
+    color: var(--ink-soft);
+  }
+  .go {
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .paths a:hover .go {
+    text-decoration-color: var(--user1);
+    text-decoration-thickness: 3px;
   }
   .paths svg {
     width: 100%;
-    max-width: 20rem;
+    max-width: 15rem;
     height: auto;
-    margin-bottom: 0.3rem;
     fill: none;
     stroke-width: 3;
   }
@@ -455,8 +494,16 @@
     stroke: var(--ink);
     stroke-width: 2;
   }
-  .paths .button {
-    margin-top: 0.4rem;
+  @media (max-width: 40rem) {
+    /* Cut the empty margins of the plot so the numbers stay readable. */
+    .peaks {
+      overflow: hidden;
+      margin-inline: -1rem;
+    }
+    .peaks img {
+      width: 135%;
+      margin-left: -22%;
+    }
   }
   @media (max-width: 30rem) {
     figcaption button {
@@ -464,15 +511,27 @@
     }
   }
   @media (min-width: 60rem) {
+    .hero {
+      padding-top: 2.5rem;
+    }
+    /* The plot leaves its upper left empty, and the words stand there. */
+    .peaks {
+      margin-top: -9rem;
+    }
+    .intro {
+      position: relative;
+      z-index: 1;
+    }
+    .stage {
+      padding-top: 3.5rem;
+    }
     .controls {
       grid-template-columns: 1fr 1fr;
     }
-    .paths {
-      grid-template-columns: repeat(3, 1fr);
+    .paths a {
+      grid-template-columns: 15rem minmax(0, 1fr) auto;
+      align-items: center;
       gap: 3rem;
-    }
-    .paths section {
-      grid-template-rows: auto auto 1fr auto;
     }
   }
 </style>

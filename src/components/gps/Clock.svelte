@@ -179,7 +179,7 @@
   .time {
     max-width: none;
     font-size: clamp(1.625rem, 1rem + 3.4vw, 3.5rem);
-    font-weight: 750;
+    font-weight: 700;
     letter-spacing: -0.02em;
     line-height: 1.1;
   }

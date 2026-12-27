@@ -215,7 +215,7 @@
     justify-content: space-between;
   }
   output {
-    font-weight: 650;
+    font-weight: 700;
   }
   fieldset {
     margin: 0;

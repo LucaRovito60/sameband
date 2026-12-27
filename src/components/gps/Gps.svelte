@@ -18,7 +18,42 @@
   let first = $state<ReturnType<typeof Search>>();
   const patch = new Receiver();
   const dish = new Receiver({ ...DEFAULT_SEARCH, periods: 100 });
-  onMount(() => document.getElementById(scene)?.closest('section')?.scrollIntoView());
+  /** The parts of this page, in the order they build on each other. */
+  const PARTS = [
+    { id: 'search', name: 'Find a satellite' },
+    { id: 'bury', name: 'Bury it in noise' },
+    { id: 'loudest', name: 'Remove the loudest' },
+    { id: 'wrong-one', name: 'Catch the wrong one' },
+    { id: 'clock', name: 'Read the time' },
+    { id: 'own-file', name: 'Your own recording' },
+  ];
+  let current = $state('search');
+  const part = (id: string) => document.getElementById(id)?.closest('section, .first');
+
+  /** Not through the hash: a new hash would start the page again. */
+  function go(event: Event, id: string) {
+    event.preventDefault();
+    part(id)?.scrollIntoView();
+  }
+
+  onMount(() => {
+    document.getElementById(scene)?.closest('section')?.scrollIntoView();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) current = (entry.target as HTMLElement).dataset.part!;
+        }
+      },
+      { rootMargin: '-35% 0px -60% 0px' },
+    );
+    for (const { id } of PARTS) {
+      const element = part(id) as HTMLElement | null;
+      if (!element) continue;
+      element.dataset.part = id;
+      observer.observe(element);
+    }
+    return () => observer.disconnect();
+  });
   onDestroy(() => {
     patch.destroy();
     dish.destroy();
@@ -27,44 +62,117 @@
 
 <main>
   <div class="band">
-    <div class="wrap open">
-      <div class="intro">
-        <h1 tabindex="-1">Find a satellite in the noise</h1>
-        <p>Real radio recording, processed in your browser.</p>
-        <p class={{ gone: started }}>
-          GPS satellites are in it, each one weaker than the noise. Their codes dig them out.
-        </p>
+    <div class="wrap layout">
+      <nav class="rail" aria-label="On this page">
+        <ol>
+          {#each PARTS as { id, name } (id)}
+            <li>
+              <a
+                href="#gps={id}"
+                aria-current={current === id ? 'true' : undefined}
+                onclick={(event) => go(event, id)}
+              >
+                {name}
+              </a>
+            </li>
+          {/each}
+        </ol>
+      </nav>
+      <div class="open">
+        <div class="first">
+          <div class="intro">
+            <h1 id="search" tabindex="-1">Find a satellite in the noise</h1>
+            <p>A real radio recording, processed in your browser.</p>
+            <p class={{ gone: started }}>
+              GPS satellites are in it, each one weaker than the noise. Their codes dig them out.
+            </p>
+          </div>
+          <Search
+            receiver={patch}
+            bind:this={first}
+            bind:started
+            bind:missing
+            auto={scene === 'search'}
+          />
+        </div>
+        <Bury receiver={patch} {missing} retry={() => void first?.open()} />
+        <Loudest receiver={dish} auto={scene === 'loudest'} />
+        <WrongOne receiver={patch} auto={scene === 'wrong-one'} />
+        <Clock auto={scene === 'clock'} />
+        <OwnFile />
+        <footer>
+          <p class="note">
+            First recording: <a href="https://doi.org/10.5281/zenodo.6394603">
+              Recording of GPS L1 signals
+            </a>
+            by Daniel Estévez, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>,
+            cut short and converted to 8 bits. Second: from
+            <a href="https://github.com/ohmdsp/gps-acquisition">gps-acquisition</a> by David Ohm, MIT
+            License, cut short and reduced to 8 bits or 1 bit. Orbits: International GNSS Service, by
+            way of BKG. Coastlines: Natural Earth.
+          </p>
+        </footer>
       </div>
-      <Search
-        receiver={patch}
-        bind:this={first}
-        bind:started
-        bind:missing
-        auto={scene === 'search'}
-      />
-      <Bury receiver={patch} {missing} retry={() => void first?.open()} />
-      <Loudest receiver={dish} auto={scene === 'loudest'} />
-      <WrongOne receiver={patch} auto={scene === 'wrong-one'} />
-      <Clock auto={scene === 'clock'} />
-      <OwnFile />
-      <footer>
-        <p class="note">
-          First recording: <a href="https://doi.org/10.5281/zenodo.6394603">
-            Recording of GPS L1 signals
-          </a>
-          by Daniel Estévez, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>,
-          cut short and converted to 8 bits. Second: from
-          <a href="https://github.com/ohmdsp/gps-acquisition">gps-acquisition</a> by David Ohm, MIT License,
-          cut short and reduced to 8 bits or 1 bit. Orbits: International GNSS Service, by way of BKG.
-          Coastlines: Natural Earth.
-        </p>
-      </footer>
     </div>
   </div>
   <ChipEdge />
 </main>
 
 <style>
+  .rail {
+    display: none;
+  }
+  .first {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  @media (min-width: 68rem) {
+    .layout {
+      display: grid;
+      grid-template-columns: 13rem minmax(0, 58rem);
+      gap: 3rem;
+      align-items: start;
+    }
+    .rail {
+      display: block;
+      position: sticky;
+      top: 0;
+      padding-top: 1.4rem;
+    }
+    ol {
+      display: grid;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: part;
+    }
+    li {
+      counter-increment: part;
+    }
+    .rail a {
+      display: grid;
+      grid-template-columns: 1.4rem 1fr;
+      align-items: center;
+      min-height: 2.5rem;
+      padding-left: 0.9rem;
+      border-left: 4px solid var(--line);
+      color: var(--ink-soft);
+      text-decoration: none;
+    }
+    .rail a::before {
+      content: counter(part);
+    }
+    .rail a:hover {
+      color: var(--ink);
+    }
+    /* The mark is one chip, like the thumb of a slider. */
+    .rail a[aria-current] {
+      border-left-color: var(--user1);
+      color: var(--ink);
+      font-weight: 700;
+    }
+  }
   footer {
     margin-top: 2rem;
   }

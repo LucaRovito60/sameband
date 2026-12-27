@@ -71,7 +71,7 @@
 <style>
   caption {
     text-align: left;
-    font-weight: 650;
+    font-weight: 700;
     padding-bottom: 0.4rem;
   }
   .name {

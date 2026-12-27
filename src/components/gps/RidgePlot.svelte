@@ -18,7 +18,7 @@
   let { ridges, height, label }: { ridges: Ridges; height: number; label: string } = $props();
 
   function draw(ctx: CanvasRenderingContext2D, width: number, h: number) {
-    const c = readColors(['--band', '--ink', '--user1'], ctx.canvas);
+    const c = readColors(['--band', '--ink', '--user1', '--others'], ctx.canvas);
     const { rows, columns, values, full, peaks } = ridges;
     const labels: { x: number; y: number; text: string }[] = [];
     const top = h * 0.66;
@@ -47,8 +47,9 @@
           text: p.text,
         });
       }
-      ctx.strokeStyle = chosen ? c['--ink'] : c['--user1'];
-      ctx.globalAlpha = chosen ? 1 : 0.35 + 0.5 * depth;
+      // Noise is grey; only a row that holds a satellite gets the signal colour.
+      ctx.strokeStyle = chosen ? c['--user1'] : c['--others'];
+      ctx.globalAlpha = chosen ? 1 : 0.3 + 0.55 * depth;
       ctx.lineWidth = chosen ? 2 : 1;
       ctx.lineJoin = 'round';
       ctx.stroke();

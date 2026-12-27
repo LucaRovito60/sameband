@@ -53,7 +53,7 @@
   }
   dd {
     margin: 0;
-    font-weight: 650;
+    font-weight: 700;
   }
   @media (min-width: 60rem) {
     .readout {

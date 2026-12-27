@@ -46,7 +46,10 @@
   const dot = (a: Vector, b: Vector) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
   function draw(ctx: CanvasRenderingContext2D, width: number, h: number) {
-    const c = readColors(['--surface', '--line', '--ink', '--user1', '--danger'], ctx.canvas);
+    const c = readColors(
+      ['--surface', '--line', '--ink', '--user1', '--danger', '--control'],
+      ctx.canvas,
+    );
     // Seen from the south, with the antenna's vertical pointing up.
     const zenith = unit(centre);
     const right = unit(cross([0, 0, 1], zenith));
@@ -73,7 +76,7 @@
     ctx.fill();
     ctx.save();
     ctx.clip();
-    ctx.fillStyle = c['--user1'];
+    ctx.fillStyle = c['--control'];
     ctx.globalAlpha = 0.55;
     const rad = Math.PI / 180;
     for (const ring of land) {

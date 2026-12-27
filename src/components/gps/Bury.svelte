@@ -135,7 +135,7 @@
 <svelte:window bind:innerWidth />
 
 <section aria-labelledby="bury">
-  <h2 id="bury">Bury it. Then dig it out again.</h2>
+  <h2 id="bury">Bury it, then dig it out again</h2>
   <p>
     {#if arrived}
       This is a real GPS recording with noise added on top. Satellite {PRN} is buried in it. Drag the
@@ -238,7 +238,7 @@
     gap: 0.35rem;
   }
   output {
-    font-weight: 750;
+    font-weight: 700;
   }
   .verdict {
     min-height: 1.6rem;

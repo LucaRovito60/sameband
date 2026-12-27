@@ -168,7 +168,7 @@
     min-width: 0;
   }
   figcaption {
-    font-weight: 650;
+    font-weight: 700;
     margin-bottom: 0.4rem;
   }
   .key {
@@ -197,7 +197,7 @@
   }
   dd {
     margin: 0;
-    font-weight: 650;
+    font-weight: 700;
     white-space: nowrap;
   }
 </style>

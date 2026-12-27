@@ -1,58 +1,70 @@
 @font-face {
-  font-family: 'Atkinson Hyperlegible Next';
-  font-weight: 200 800;
+  font-family: 'B612';
+  font-weight: 400;
   font-display: swap;
-  src: url('@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2')
-    format('woff2');
+  src: url('@fontsource/b612/files/b612-latin-400-normal.woff2') format('woff2');
 }
 
+@font-face {
+  font-family: 'B612';
+  font-weight: 700;
+  font-display: swap;
+  src: url('@fontsource/b612/files/b612-latin-700-normal.woff2') format('woff2');
+}
+
+/* Colours of a navigation chart: navy ink, pale water, and the magenta that
+   charts print radio aids in. User 1, the one we follow, is the magenta. */
 :root {
   color-scheme: light dark;
-  --page: #eeeef8;
+  --page: #e8eef0;
   --surface: #ffffff;
-  --ink: #1b1740;
-  --ink-soft: #55527a;
-  --line: #d8d7ea;
-  --control: #827fa8;
-  /* The dark strip at the top of every page. */
-  --band: #1f1656;
+  --ink: #0e2238;
+  --ink-soft: #4a5d70;
+  --line: #cfd9de;
+  --control: #6f8293;
+  /* The night strip at the top of every page. */
+  --band: #0e2238;
   --on-accent: #ffffff;
-  /* User 1, the one we follow, has one colour everywhere. */
-  --user1: #6a4ce2;
-  --others: #8b88ab;
+  --user1: #c2136b;
+  /* The one button a page wants pressed. Not the magenta: that is the signal. */
+  --primary: #0e2238;
+  --on-primary: #ffffff;
+  --others: #7f8f9c;
   --mf: #257de0;
   --decorrelator: #f47230;
   --mmse: #00b894;
   --sic: #f2a600;
-  --ml: #ee7fac;
+  --ml: #5a3fc0;
   --nn: #008a17;
   --negative: #f2797a;
   --positive: #5b9dec;
-  --neutral: #f0f0f7;
+  --neutral: #eef2f4;
   --danger: #b3261e;
   --math: 'STIX Two Text', 'Cambria Math', Cambria, Georgia, serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #0f1024;
-    --surface: #191a35;
-    --ink: #ecebfa;
-    --ink-soft: #b1b0d0;
-    --line: #30325a;
-    --control: #7f7da6;
-    --on-accent: #0f1024;
-    --user1: #9887ef;
-    --others: #75739b;
+    --page: #0a1726;
+    --surface: #12253a;
+    --ink: #e8eef2;
+    --ink-soft: #a9b8c6;
+    --line: #24405c;
+    --control: #6f879c;
+    --on-accent: #0a1726;
+    --user1: #ff7fbd;
+    --primary: #e8eef2;
+    --on-primary: #0a1726;
+    --others: #6c8196;
     --mf: #338ced;
     --decorrelator: #e76624;
     --mmse: #00a888;
     --sic: #d28e05;
-    --ml: #e24d8b;
+    --ml: #c9b8ff;
     --nn: #0aac23;
     --negative: #c93436;
     --positive: #1c66bb;
-    --neutral: #2b2c50;
+    --neutral: #1b3148;
     --danger: #ff9d94;
   }
 }
@@ -60,15 +72,17 @@
 /* Its own colours, the same in both schemes. */
 .band {
   color-scheme: dark;
-  --surface: #2e2470;
+  --surface: #183450;
   --ink: #ffffff;
-  --ink-soft: #cbc6ec;
-  --line: #4a3f94;
-  --control: #978fd0;
-  --user1: #bdadff;
-  --others: #7a70bb;
+  --ink-soft: #b9c8d6;
+  --line: #2a4a6b;
+  --control: #7d97b0;
+  --user1: #ff86c1;
+  --primary: #ffffff;
+  --on-primary: #0e2238;
+  --others: #6f8aa5;
   --danger: #ffa69d;
-  --on-accent: #1f1656;
+  --on-accent: #0e2238;
   background: var(--band);
   color: var(--ink);
 }
@@ -84,7 +98,7 @@ body {
   background: var(--page);
   color: var(--ink);
   font:
-    1rem/1.55 'Atkinson Hyperlegible Next',
+    1rem/1.55 'B612',
     system-ui,
     sans-serif;
   font-variant-numeric: tabular-nums;
@@ -95,14 +109,14 @@ h2,
 h3 {
   margin: 0;
   line-height: 1.2;
-  font-weight: 650;
+  font-weight: 700;
   text-wrap: balance;
 }
 
 h1 {
   font-size: clamp(1.75rem, 1.35rem + 1.9vw, 2.75rem);
-  font-weight: 750;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   line-height: 1.1;
 }
 
@@ -129,7 +143,7 @@ h2 {
   gap: 1rem;
   padding: 1.1rem;
   background: var(--surface);
-  border-radius: 4px;
+  border-radius: 3px;
 }
 
 @media (min-width: 60rem) {
@@ -173,7 +187,7 @@ thead th {
 summary {
   min-height: 2rem;
   cursor: pointer;
-  font-weight: 650;
+  font-weight: 700;
 }
 
 p {
@@ -205,7 +219,7 @@ input[type='number'] {
   background: var(--surface);
   color: inherit;
   border: 1px solid var(--control);
-  border-radius: 4px;
+  border-radius: 3px;
 }
 
 .button {
@@ -229,10 +243,14 @@ button:disabled {
 }
 
 .primary {
-  background: var(--user1);
-  border-color: var(--user1);
-  color: var(--on-accent);
-  font-weight: 650;
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
+}
+
+.primary:hover:not(:disabled) {
+  box-shadow: 0 0 0 2px var(--user1);
 }
 
 /* The thumb is a chip on a line. */
@@ -326,7 +344,7 @@ input[type='file']::file-selector-button {
   margin-right: 0.75rem;
   padding: 0.4rem 0.75rem;
   border: 1px solid currentColor;
-  border-radius: 4px;
+  border-radius: 3px;
   color: inherit;
   background: transparent;
   font: inherit;

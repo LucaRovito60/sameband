@@ -20,7 +20,7 @@
     if (!ctx) return;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    ctx.font = '13px "Atkinson Hyperlegible Next", system-ui, sans-serif';
+    ctx.font = '13px B612, system-ui, sans-serif';
     draw(ctx, width, height);
   });
 </script>

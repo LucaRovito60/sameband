@@ -297,7 +297,7 @@
   }
   .name {
     max-width: none;
-    font-weight: 650;
+    font-weight: 700;
   }
   .axis {
     display: flex;

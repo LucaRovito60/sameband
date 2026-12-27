@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
+- New look for the whole site: the colours of a navigation chart, with magenta kept for the signal we follow, and the B612 typeface, drawn for cockpit displays.
+- Real GPS: an index of the six parts at the side; noise is drawn grey and only the satellites found are coloured.
+- Real GPS: a second check of the position from the Doppler shifts. The seven satellites match their orbits within 0.6 Hz once the radio's own tuning error is removed.
+- Opening page: the real recording first, then the four radios, then the rest of the site as a list.
 - Real GPS: a receiver in the page, on two real recordings. Find a satellite in 10 ms of noise, compare a wrong code at the same scale, search all 32 codes.
 - Bury a satellite under added noise, then recover it by listening for longer.
 - Remove the loudest satellite from a dish recording and see three more appear.

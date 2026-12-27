@@ -66,7 +66,7 @@
     gap: 0.6rem;
     min-height: 2.75rem;
     font-size: 1.5rem;
-    font-weight: 750;
+    font-weight: 700;
     letter-spacing: -0.02em;
   }
   .brand path {
@@ -91,7 +91,7 @@
   }
   .bar nav a[aria-current] {
     color: var(--ink);
-    font-weight: 650;
+    font-weight: 700;
     border-bottom-color: var(--user1);
   }
   ol {
@@ -115,7 +115,7 @@
   li a[aria-current] {
     background: var(--ink);
     color: var(--band);
-    font-weight: 750;
+    font-weight: 700;
   }
   @media (max-width: 40rem) {
     .bar nav {
